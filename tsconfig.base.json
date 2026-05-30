@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "ignoreDeprecations": "6.0",
+    "baseUrl": ".",
+    "paths": {
+      "@ai-worker-market/shared": ["packages/shared/src/index.ts"],
+      "@ai-worker-market/shared/*": ["packages/shared/src/*"],
+      "@ai-worker-market/ui": ["packages/ui/src/index.ts"],
+      "@ai-worker-market/ui/*": ["packages/ui/src/*"],
+      "@ai-worker-market/config": ["packages/config/src/index.ts"],
+      "@ai-worker-market/config/*": ["packages/config/src/*"]
+    }
+  }
+}

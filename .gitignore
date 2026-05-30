@@ -1,0 +1,15 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# build outputs
+.next
+dist
+*.tsbuildinfo
+
+# scratch / generated
+tmp
+output
+
+# os
+.DS_Store

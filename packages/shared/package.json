@@ -1,0 +1,24 @@
+{
+  "name": "@ai-worker-market/shared",
+  "version": "0.2.0",
+  "private": true,
+  "description": "AI 数字员工任务市场共享业务状态、类型和常量",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

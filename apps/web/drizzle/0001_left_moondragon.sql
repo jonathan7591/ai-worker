@@ -1,0 +1,2 @@
+CREATE INDEX `fulfillment_orders_created_cursor_idx` ON `fulfillment_orders` (`created_at`,`order_id`);--> statement-breakpoint
+CREATE INDEX `fulfillment_orders_work_status_created_idx` ON `fulfillment_orders` (`work_order_status`,`created_at`,`order_id`);

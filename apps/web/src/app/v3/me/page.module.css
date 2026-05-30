@@ -1,0 +1,751 @@
+.main {
+  background: var(--v3-bg);
+  min-height: 100vh;
+  padding: 32px 0 80px;
+}
+
+.pageHeader {
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.pageHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pageTitle {
+  font-size: var(--v3-fs-3xl);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  margin: 0 0 4px;
+  letter-spacing: -0.015em;
+}
+
+.pageSubtitle {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-500);
+  margin: 0;
+}
+
+.applyDevLink {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-brand-700);
+  background: var(--v3-brand-50);
+  border: 1px solid var(--v3-brand-100);
+  padding: 8px 14px;
+  border-radius: var(--v3-r-xs);
+  font-weight: 500;
+  transition: all 0.16s;
+}
+
+.applyDevLink:hover {
+  background: var(--v3-brand-700);
+  color: #fff;
+  border-color: var(--v3-brand-700);
+}
+
+.card {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 24px 28px;
+}
+
+/* —— 工资账户卡 —— */
+
+.walletCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--v3-ink-900);
+  border: 1px solid var(--v3-ink-900);
+  border-radius: var(--v3-r-xs);
+  color: #fff;
+  padding: 28px 32px;
+  margin-bottom: 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.walletCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+  pointer-events: none;
+}
+
+.walletLeft {
+  position: relative;
+  z-index: 1;
+}
+
+.walletLabel {
+  font-size: var(--v3-fs-xs);
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.walletAmount {
+  margin-top: 6px;
+  font-size: var(--v3-fs-3xl);
+  font-weight: 700;
+  color: #fff;
+}
+
+.walletAmount > span {
+  color: #fff;
+}
+
+.walletHint {
+  font-size: var(--v3-fs-xs);
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 4px;
+}
+
+.walletActions {
+  display: inline-flex;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.primaryBtn,
+.ghostBtn,
+.dangerBtn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: var(--v3-r-xs);
+  font-size: var(--v3-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.16s;
+  border: 1px solid transparent;
+}
+
+.primaryBtn {
+  background: var(--v3-brand-700);
+  color: #fff;
+}
+
+.primaryBtn:hover {
+  background: var(--v3-brand-900);
+}
+
+.ghostBtn {
+  background: transparent;
+  color: var(--v3-ink-700);
+  border-color: var(--v3-line-strong);
+}
+
+.ghostBtn:hover {
+  border-color: var(--v3-ink-900);
+  color: var(--v3-ink-900);
+}
+
+.walletCard .ghostBtn {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.walletActions .ghostBtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #fff;
+}
+
+.dangerBtn {
+  background: transparent;
+  color: var(--v3-danger);
+  border-color: var(--v3-line-strong);
+}
+
+.dangerBtn:hover {
+  border-color: var(--v3-danger);
+  background: rgba(229, 72, 72, 0.04);
+}
+
+/* —— Section —— */
+
+.section {
+  margin-bottom: 32px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.sectionTitle {
+  font-size: var(--v3-fs-lg);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.sectionSub {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+}
+
+.moreLink {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-brand-700);
+  font-weight: 600;
+}
+
+.moreLink:hover {
+  color: var(--v3-brand-900);
+}
+
+/* —— 已雇佣员工列表 —— */
+
+.hiredGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.hiredCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 18px;
+  transition: all 0.16s;
+}
+
+.hiredCard:hover {
+  border-color: var(--v3-brand-500);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.04);
+}
+
+.hiredHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hiredHeaderInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.hiredName {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--v3-fs-base);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+}
+
+.hiredNo {
+  font-family: var(--v3-font-mono);
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-400);
+  font-weight: 500;
+}
+
+.hiredJob {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+.hiredMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--v3-fs-xs);
+  padding-top: 10px;
+  border-top: 1px dashed var(--v3-line);
+}
+
+.subBadge {
+  background: var(--v3-brand-50);
+  color: var(--v3-brand-700);
+  padding: 2px 8px;
+  border-radius: var(--v3-r-xs);
+  font-size: var(--v3-fs-xs);
+  font-weight: 600;
+  border: 1px solid var(--v3-brand-100);
+}
+
+.serveBadge {
+  color: var(--v3-ink-700);
+  font-size: var(--v3-fs-xs);
+  font-weight: 500;
+}
+
+.hiredLast {
+  color: var(--v3-ink-300);
+  font-size: var(--v3-fs-xs);
+  font-family: var(--v3-font-mono);
+}
+
+.hiredCta {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-brand-700);
+  font-weight: 600;
+}
+
+/* —— 记录列表 —— */
+
+.recordList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  overflow: hidden;
+}
+
+.recordItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--v3-line);
+}
+
+.recordItem:last-child {
+  border-bottom: 0;
+}
+
+.recordContent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recordTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--v3-fs-base);
+  color: var(--v3-ink-700);
+  flex-wrap: wrap;
+}
+
+.recordTitle strong {
+  color: var(--v3-ink-900);
+  font-weight: 700;
+}
+
+.recordDot {
+  color: var(--v3-ink-200);
+}
+
+.recordTime {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-400);
+  font-family: var(--v3-font-mono);
+}
+
+.recordRight {
+  font-size: var(--v3-fs-sm);
+}
+
+.recordTag {
+  font-size: var(--v3-fs-xs);
+  background: var(--v3-action-100);
+  color: var(--v3-action-700);
+  padding: 2px 8px;
+  border-radius: var(--v3-r-xs);
+  font-weight: 600;
+  border: 1px solid var(--v3-action-100);
+}
+
+/* —— 角色选择大卡片 —— */
+
+.roleCards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.roleCard {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: all 0.16s;
+}
+
+.roleCard:hover {
+  border-color: var(--v3-brand-500);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.04);
+}
+
+.roleCardDev {
+  border-left: 3px solid var(--v3-brand-500);
+}
+
+.roleCardAdmin {
+  border-left: 3px solid var(--v3-action-500);
+}
+
+.roleCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.roleCardBadge {
+  font-size: var(--v3-fs-xs);
+  background: var(--v3-brand-50);
+  color: var(--v3-brand-700);
+  padding: 2px 8px;
+  border-radius: var(--v3-r-xs);
+  font-weight: 600;
+  border: 1px solid var(--v3-brand-100);
+}
+
+.roleCardBadgeAdmin {
+  background: var(--v3-action-50);
+  color: var(--v3-action-700);
+  border-color: var(--v3-action-100);
+}
+
+.roleCardArrow {
+  font-size: var(--v3-fs-md);
+  color: var(--v3-ink-300);
+  font-weight: 700;
+}
+
+.roleCardTitle {
+  font-size: var(--v3-fs-lg);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  margin: 0;
+}
+
+.roleCardStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  background: var(--v3-bg);
+  padding: 10px 14px;
+  border-radius: var(--v3-r-xs);
+}
+
+.roleCardStats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.roleStatLabel {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+}
+
+.roleCardStats strong {
+  font-size: var(--v3-fs-base);
+  color: var(--v3-ink-900);
+  font-weight: 700;
+  font-family: var(--v3-font-mono);
+}
+
+.roleCardHint {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+}
+
+/* —— 长期雇佣 —— */
+
+.subList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 16px 20px;
+}
+
+.subInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subName {
+  font-size: var(--v3-fs-base);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+}
+
+.subDesc {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.subActions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.emptyCard {
+  background: var(--v3-paper);
+  border: 1px dashed var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--v3-fs-base);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  margin-bottom: 6px;
+}
+
+.emptyDesc {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+/* —— 开发者入驻申请引导 —— */
+
+.becomeDev {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: 40px;
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  padding: 28px 32px;
+}
+
+.becomeDevText {
+  flex: 1;
+}
+
+.becomeDevText strong {
+  font-size: var(--v3-fs-lg);
+  color: var(--v3-ink-900);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.becomeDevText p {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-700);
+  margin: 0 0 14px;
+}
+
+.becomeDevText ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.becomeDevText li {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 500;
+}
+
+/* —— 开发者月薪收益 —— */
+
+.earningsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.earningCard {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.earningMonth {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 600;
+}
+
+.earningSub {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-400);
+  margin-top: 4px;
+}
+
+/* —— 游客/登录引导视图 —— */
+
+.guestCard {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.guestText strong {
+  font-size: var(--v3-fs-lg);
+  color: var(--v3-ink-900);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.guestText p {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-500);
+  margin: 0;
+}
+
+.guestPresets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guestOption {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 20px;
+  background: var(--v3-bg);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  cursor: pointer;
+  transition: all 0.16s;
+  text-align: left;
+}
+
+.guestOption:hover {
+  background: var(--v3-paper);
+  border-color: var(--v3-brand-500);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.04);
+}
+
+.guestAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--v3-fs-md);
+  flex-shrink: 0;
+}
+
+.guestInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guestInfo strong {
+  font-size: var(--v3-fs-base);
+  color: var(--v3-ink-900);
+  font-weight: 700;
+}
+
+.guestInfo span {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+}
+
+.guestCta {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-brand-700);
+  font-weight: 600;
+}
+
+/* —— 响应式支持 —— */
+
+@media (max-width: 1024px) {
+  .roleCards {
+    grid-template-columns: 1fr;
+  }
+
+  .hiredGrid,
+  .earningsRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .pageHeader {
+    margin-bottom: 16px;
+  }
+
+  .walletCard {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px;
+    gap: 16px;
+  }
+
+  .walletActions {
+    flex-direction: column;
+  }
+
+  .hiredGrid,
+  .earningsRow {
+    grid-template-columns: 1fr;
+  }
+
+  .becomeDev {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 20px;
+  }
+}

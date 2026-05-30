@@ -1,0 +1,168 @@
+/* v3 数字员工平台 · 调度中心设计系统 (Dispatch Console Design System)
+ * 核心方向：以「方向 A · 调度中心」为专业、清晰、可扩展的骨架
+ * 融入「方向 C · 数字劳动力市场」的实时撮合大屏 + 心跳动效作为视觉亮点
+ * 参考：Vercel / Linear / 交易终端 / 工业控制室
+ * 原则：
+ *   - 极致留白 + 高对比（近纯黑正文 + 电光蓝强调）
+ *   - 严格 11 阶字号体系（英雄 72px → 极小 12px），等宽数字/工号全程 mono
+ *   - 四色严格状态灯（在岗绿、繁忙橙、休假灰、异常红）+ 心跳脉动
+ *   - 无任何背景噪声/网格/渐变，纯净控制室质感
+ *   - 多终端一致：PC 大屏沉浸、Pad 折叠、Mobile 底部导航 + 精简卡片
+ */
+
+.v3-root {
+  /* ============================================================
+     1. 全局调色盘 (Theme Colors - 极高对比、深邃微冷)
+     ============================================================ */
+
+  /* —— 品牌主色 · 电光极客蓝 (用于核心交互点、聚焦与强调) —— */
+  --v3-brand-900: #1e3a8a;
+  --v3-brand-700: #1d4ed8; /* 稍调深的电光蓝，对比度更佳 */
+  --v3-brand-500: #3b82f6;
+  --v3-brand-300: #93c5fd;
+  --v3-brand-100: #dbeafe;
+  --v3-brand-5:  #f8fafc;
+  --v3-brand-50: #eff6ff;
+
+  /* —— 辅助行动色 · 极深铅灰 (用于核心 CTA、价格等，呈现高确立度) —— */
+  --v3-action-900: #030712; /* 极深灰黑 */
+  --v3-action-700: #111827;
+  --v3-action-500: #1f2937;
+  --v3-action-300: #4b5563;
+  --v3-action-100: #f3f4f6;
+  --v3-action-50:  #f9fafb;
+
+  /* —— 状态语义指示灯 (高亮度在岗心跳，免于眯眼) —— */
+  --v3-on-duty: #059669;  /* 在岗/可用：经典安全绿 (Slate-600) */
+  --v3-busy: #d97706;     /* 忙碌：暖橙 */
+  --v3-off-duty: #64748b;  /* 离线：冷钢灰 */
+  --v3-danger: #dc2626;    /* 异常：警示红 */
+  --v3-info: #0891b2;      /* 信息：数码青 */
+
+  /* —— 中性阅读纸色与字色 (高对比、高边缘锐利度) —— */
+  --v3-ink-900: #030712;   /* 极深黑 (Slate-950) - 拒绝浅灰，主标题/正文极为清晰 */
+  --v3-ink-700: #1f2937;   /* 次要正文 (Slate-800) - 对比度极高，适合长期阅读 */
+  --v3-ink-500: #4b5563;   /* 辅助说明字 (Slate-600) - 依然维持高可读性 */
+  --v3-ink-400: #6b7280;   /* 微辅助字 (Slate-500) */
+  --v3-ink-300: #9ca3af;   /* 浅框线/占位 */
+  --v3-ink-200: #cbd5e1;   /* 极浅框线 */
+  --v3-line: #e5e7eb;      /* 纯净极浅边框线 (Slate-200) */
+  --v3-line-strong: #d1d5db; /* 强分割线 (Slate-300) */
+  --v3-bg: #f8fafc;        /* 全局背景：冷白色，平整干净无斑点杂音 */
+  --v3-bg-warm: #f1f5f9;   /* 次级底色 */
+  --v3-paper: #ffffff;     /* 卡片白 */
+
+  /* —— 实时撮合大屏专用（轻微屏幕感，但仍保持极简专业） —— */
+  --v3-live-bg: #f1f5f9;           /* 看板浅冷底 */
+  --v3-live-ticker: #0f172a;       /* 滚动条背景 */
+  --v3-live-row: #ffffff;          /* 单条成交背景 */
+  --v3-live-accent: #1d4ed8;       /* 实时强调蓝（与 brand-700 一致） */
+  --v3-heartbeat: #10b981;         /* 心跳绿（比 on-duty 稍亮，用于动画） */
+
+  /* ============================================================
+     2. 现代科技大留白字号梯队体系 (Universal Tech Typography Scale)
+     ============================================================ */
+  --v3-fs-xs: 12px;       /* 1阶：极微说明、极小徽章标签下限 */
+  --v3-fs-sm: 14px;       /* 2阶：次要元数据、状态说明、信息页脚、小标签 */
+  --v3-fs-base: 16px;     /* 3阶：正文主字基准、输入框文本、列表项 (拯救视力极佳字号) */
+  --v3-fs-md: 18px;       /* 4阶：高亲和力段落文本、表单标签、副标题 */
+  --v3-fs-lg: 20px;       /* 5阶：次级模块标题、卡片首标题、核心步骤标 */
+  --v3-fs-xl: 24px;       /* 6阶：页面内二级大标题、详情卡片主标 */
+  --v3-fs-2xl: 30px;      /* 7阶：控制面板大标题、收益数字大标 */
+  --v3-fs-3xl: 38px;      /* 8阶：重点板块主标题、欢迎页头部 */
+  --v3-fs-4xl: 48px;      /* 9阶：核心 Banner 级副大标题 */
+  --v3-fs-5xl: 64px;      /* 10阶：超级主 Hero 标题 (超大超醒目，展现强悍视觉对比) */
+  --v3-fs-hero: 72px;     /* 11阶：终极超级大标题 */
+
+  /* ============================================================
+     3. 精密工具圆角 (Sleek Border Radius - 简练中性)
+     ============================================================ */
+  --v3-r-xs: 6px;          /* 输入框、小微标签 */
+  --v3-r-sm: 10px;         /* 标准按钮、卡片 */
+  --v3-r-md: 14px;         /* 中型组件、弹出面板 */
+  --v3-r-lg: 18px;         /* 大型容器、主页面模块 */
+  --v3-r-xl: 28px;
+  --v3-r-pill: 999px;
+
+  /* ============================================================
+     4. 软焦阴影与实体融合 (Breathing Shadows)
+     ============================================================ */
+  --v3-shadow-sm: 0 1px 3px rgba(3, 7, 18, 0.03);
+  --v3-shadow-md: 0 4px 16px rgba(3, 7, 18, 0.04);
+  --v3-shadow-lg: 0 16px 36px rgba(3, 7, 18, 0.06);
+  --v3-shadow-xl: 0 24px 50px rgba(3, 7, 18, 0.08);
+  --v3-shadow-brand: 0 0 0 3px rgba(37, 99, 235, 0.12); /* 蓝圈聚焦 */
+
+  /* ============================================================
+     5. 顶级中英无缝排版字体家族 (Universal Pro Font Stack)
+     * 针对 macOS 苹方简 (PingFang SC) 与 Windows 微软雅黑 (Microsoft YaHei) 深度锁死
+     * 保障中英文、等宽数字（SF Mono）在全平台下不发虚、粗细层次梯队鲜明。
+     ============================================================ */
+  --v3-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --v3-font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  --v3-font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", monospace;
+}
+
+/* ============================================================
+   Base Base (全局初始化重绘)
+   ============================================================ */
+
+.v3-root {
+  font-family: var(--v3-font-sans);
+  color: var(--v3-ink-700); /* 默认文字采用 Slate-800，对比高且温和 */
+  background: var(--v3-bg);
+  font-size: var(--v3-fs-base);
+  line-height: 1.65; /* 增加行距，消除稠密排版的压迫感 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.v3-root *,
+.v3-root *::before,
+.v3-root *::after {
+  box-sizing: border-box;
+}
+
+.v3-root a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.v3-root button {
+  font-family: inherit;
+  outline: none;
+}
+
+/* 彻底去网格、去噪点！保留纯净科技大留白 */
+.v3-grid-canvas {
+  background-color: var(--v3-paper);
+}
+
+/* 统一布局容器 */
+.v3-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px; /* 增加全局左右大留白 */
+}
+
+@media (max-width: 640px) {
+  .v3-container {
+    padding: 0 20px;
+  }
+}
+
+/* 统一二级区块标题 */
+.v3-section-title {
+  font-size: var(--v3-fs-2xl);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  letter-spacing: -0.015em;
+  margin: 0 0 8px;
+}
+
+.v3-section-sub {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-500); /* 醒目的辅助灰 */
+  margin: 0;
+}

@@ -1,0 +1,665 @@
+.main {
+  background: var(--v3-bg);
+  min-height: 100vh;
+  padding: 32px 0 80px;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-500);
+  margin-bottom: 24px;
+}
+
+.crumbBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--v3-ink-700);
+  font-weight: 500;
+  transition: color 0.16s;
+}
+
+.crumbBack:hover {
+  color: var(--v3-brand-700);
+}
+
+.crumbSep {
+  color: var(--v3-ink-200);
+}
+
+.crumbActive {
+  color: var(--v3-ink-900);
+  font-weight: 500;
+}
+
+/* —— 统一双列布局 —— */
+
+.splitLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.leftCol {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rightCol {
+  position: sticky;
+  top: 96px;
+}
+
+/* —— 1. 拟真入职登记表/简历档案 (Dossier Form) —— */
+
+.dossier {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-ink-900);
+  border-radius: var(--v3-r-xs);
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.dossierHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--v3-ink-900);
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+}
+
+.dossierTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dossierTitle h2 {
+  font-size: var(--v3-fs-2xl);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.iconTitle {
+  color: var(--v3-ink-900);
+  flex-shrink: 0;
+}
+
+.dossierSeal {
+  border: 2px solid var(--v3-action-700);
+  color: var(--v3-action-700);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--v3-font-mono);
+  border-radius: 4px;
+  transform: rotate(4deg);
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+}
+
+.dossierGrid {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 24px;
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  overflow: hidden;
+}
+
+.dossierPhotoCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--v3-bg);
+  border-right: 1px solid var(--v3-line-strong);
+  padding: 24px;
+}
+
+.dossierPhotoLabel {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 500;
+}
+
+.dossierFields {
+  display: flex;
+  flex-direction: column;
+}
+
+.dossierRow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-bottom: 1px solid var(--v3-line-strong);
+}
+
+.dossierRow:last-child {
+  border-bottom: 0;
+}
+
+.dossierCell {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-right: 1px solid var(--v3-line-strong);
+}
+
+.dossierCell:last-child {
+  border-right: 0;
+}
+
+.dossierLabel {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 500;
+}
+
+.dossierVal {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-900);
+  font-weight: 500;
+}
+
+.dossierValInline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--v3-ink-900);
+  font-weight: 500;
+}
+
+.statusText {
+  font-size: var(--v3-fs-sm);
+}
+
+.mono {
+  font-family: var(--v3-font-mono);
+}
+
+.dossierFooter {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--v3-bg);
+  border: 1px solid var(--v3-line-strong);
+  padding: 12px 20px;
+  border-radius: var(--v3-r-xs);
+}
+
+.dossierFooterLabel {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.dossierTraits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.traitTag {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-700);
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  padding: 2px 10px;
+  border-radius: var(--v3-r-pill);
+  font-weight: 500;
+}
+
+/* —— 2. 专业统计看板 —— */
+
+.statsCardGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.statBox {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.statIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--v3-bg);
+  flex-shrink: 0;
+}
+
+.statText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statText strong {
+  font-size: var(--v3-fs-lg);
+  color: var(--v3-ink-900);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.statText span {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+}
+
+/* —— 3. Section 块 —— */
+
+.block {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 28px 32px;
+}
+
+.blockTitleHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--v3-line);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.blockTitleText {
+  font-size: var(--v3-fs-xl);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  margin: 0;
+}
+
+.blockText {
+  font-size: var(--v3-fs-base);
+  color: var(--v3-ink-700);
+  line-height: 1.75;
+  margin: 0 0 16px;
+}
+
+.blockSubText {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-500);
+  margin: 0 0 20px;
+}
+
+.expertiseList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.expertiseTag {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-brand-700);
+  background: var(--v3-brand-50);
+  border: 1px solid var(--v3-brand-100);
+  padding: 4px 12px;
+  border-radius: var(--v3-r-pill);
+  font-weight: 500;
+}
+
+/* —— 作品集 —— */
+
+.sampleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.sampleCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sampleVisual {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 140px;
+}
+
+.sampleHalf,
+.sampleSingle {
+  flex: 1;
+  border-radius: var(--v3-r-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border: 1px solid var(--v3-line-strong);
+}
+
+.sampleArrow {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  color: var(--v3-ink-300);
+  font-weight: 500;
+}
+
+.sampleTag,
+.sampleTagAfter {
+  font-size: 11px;
+  color: var(--v3-ink-500);
+  background: rgba(255, 255, 255, 0.9);
+  padding: 3px 8px;
+  border-radius: var(--v3-r-xs);
+  font-weight: 500;
+  border: 1px solid var(--v3-line);
+}
+
+.sampleTagAfter {
+  color: var(--v3-action-700);
+  background: var(--v3-action-50);
+  border-color: var(--v3-action-100);
+}
+
+.sampleTitle {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-700);
+  font-weight: 500;
+}
+
+/* —— 收费标准 —— */
+
+.priceGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.priceCard {
+  background: var(--v3-bg);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+  padding: 20px;
+  position: relative;
+}
+
+.priceCardRecommend {
+  background: var(--v3-brand-50);
+  border-color: var(--v3-brand-300);
+}
+
+.priceCardTrial {
+  background: var(--v3-action-50);
+  border-color: var(--v3-action-300);
+}
+
+.recommendBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 10px;
+  background: var(--v3-brand-700);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+.priceLabel {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.priceMainBig {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.priceFree {
+  font-size: var(--v3-fs-lg);
+  font-weight: 700;
+  color: var(--v3-action-700);
+}
+
+.priceDesc {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  line-height: 1.5;
+}
+
+/* —— 客户口碑 —— */
+
+.reviewList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reviewItem {
+  padding: 18px 20px;
+  background: var(--v3-bg);
+  border: 1px solid var(--v3-line-strong);
+  border-radius: var(--v3-r-xs);
+}
+
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: var(--v3-fs-sm);
+}
+
+.reviewUser {
+  font-weight: 600;
+  color: var(--v3-ink-900);
+}
+
+.reviewStars {
+  color: var(--v3-action-700);
+  font-size: var(--v3-fs-xs);
+  letter-spacing: 1px;
+}
+
+.reviewDate {
+  color: var(--v3-ink-300);
+  font-size: var(--v3-fs-xs);
+  margin-left: auto;
+}
+
+.reviewContent {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-700);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* —— 同部门同事 —— */
+
+.peerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+/* —— 右侧：雇佣卡 (Dossier Style) —— */
+
+.profileRight {
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-ink-900);
+  border-radius: var(--v3-r-xs);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  box-shadow: var(--v3-shadow-md);
+}
+
+.rightCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-700);
+  font-weight: 500;
+  background: var(--v3-bg);
+  padding: 6px 12px;
+  border-radius: var(--v3-r-xs);
+  border: 1px solid var(--v3-line-strong);
+}
+
+.priceMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rightLabel {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 500;
+}
+
+.trialBadge {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-action-700);
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.cardDivider {
+  height: 1px;
+  border-top: 1px dashed var(--v3-line-strong);
+}
+
+.cardSpecs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.specItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--v3-fs-sm);
+}
+
+.specItem span {
+  color: var(--v3-ink-500);
+}
+
+.specItem strong {
+  color: var(--v3-ink-900);
+  font-weight: 600;
+}
+
+.hireBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  background: var(--v3-ink-900);
+  color: #fff;
+  border: 0;
+  border-radius: var(--v3-r-xs);
+  font-size: var(--v3-fs-base);
+  font-weight: 600;
+  transition: background 0.16s;
+  margin-top: 8px;
+}
+
+.hireBtn:hover {
+  background: var(--v3-brand-700);
+}
+
+.hireSub {
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.bottomCta {
+  display: none;
+}
+
+/* —— Responsive —— */
+
+@media (max-width: 1024px) {
+  .splitLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .rightCol {
+    position: static;
+  }
+
+  .peerGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .dossier {
+    padding: 20px;
+  }
+
+  .dossierGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dossierPhotoCell {
+    border-right: 0;
+    border-bottom: 1px solid var(--v3-line-strong);
+    padding: 16px;
+  }
+
+  .dossierFooter {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .statsCardGrid,
+  .sampleGrid,
+  .priceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .block {
+    padding: 20px;
+  }
+
+  .peerGrid {
+    grid-template-columns: 1fr;
+  }
+}

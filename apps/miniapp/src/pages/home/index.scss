@@ -1,0 +1,104 @@
+.page {
+  min-height: 100vh;
+  padding: 28px 18px 40px;
+  background: #f7f8fa;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0 20px;
+}
+
+.eyebrow,
+.summary,
+.statusHint,
+.categoryTasks,
+.workerTask,
+.delivery {
+  color: #646a73;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.title {
+  color: #1f2329;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.statusBox,
+.category,
+.worker {
+  border: 1px solid #dee0e3;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.statusBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.statusLabel {
+  color: #1b66ff;
+  font-weight: 800;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.category {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.categoryName,
+.workerName {
+  color: #1f2329;
+  font-weight: 800;
+}
+
+.worker {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+}
+
+.worker > view {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.price {
+  flex-shrink: 0;
+  color: #1b66ff;
+  font-weight: 900;
+}
+
+.primaryButton {
+  margin-top: 24px;
+  border-radius: 8px;
+  background: #1b66ff;
+  color: #fff;
+  font-weight: 800;
+}

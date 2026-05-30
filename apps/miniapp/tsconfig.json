@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["@tarojs/taro", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@ai-worker-market/shared": ["../../packages/shared/src/index.ts"],
+      "@ai-worker-market/shared/*": ["../../packages/shared/src/*"],
+      "@ai-worker-market/ui": ["../../packages/ui/src/index.ts"],
+      "@ai-worker-market/ui/*": ["../../packages/ui/src/*"],
+      "@ai-worker-market/config": ["../../packages/config/src/index.ts"],
+      "@ai-worker-market/config/*": ["../../packages/config/src/*"]
+    }
+  },
+  "include": ["src", "config", "types"]
+}

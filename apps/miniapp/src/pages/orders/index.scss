@@ -1,0 +1,54 @@
+.page {
+  min-height: 100vh;
+  padding: 24px 18px;
+  background: #f7f8fa;
+}
+
+.orderCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #dee0e3;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.orderNo,
+.provider,
+.hint {
+  color: #646a73;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.taskName {
+  color: #1f2329;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.amount {
+  color: #1b66ff;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.status {
+  color: #1b66ff;
+  font-weight: 800;
+}
+
+.primaryButton {
+  margin-top: 8px;
+  border-radius: 8px;
+  background: #1b66ff;
+  color: #fff;
+  font-weight: 800;
+}

@@ -1,0 +1,43 @@
+{
+  "name": "@ai-worker-market/miniapp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "AI 数字员工任务市场 V0.2 小程序和移动 H5",
+  "scripts": {
+    "prebuild:weapp": "pnpm --filter @ai-worker-market/shared build && pnpm --filter @ai-worker-market/ui build && pnpm --filter @ai-worker-market/config build",
+    "dev:weapp": "taro build --type weapp --watch",
+    "build:weapp": "taro build --type weapp",
+    "prebuild:h5": "pnpm --filter @ai-worker-market/shared build && pnpm --filter @ai-worker-market/ui build && pnpm --filter @ai-worker-market/config build",
+    "dev:h5": "taro build --type h5 --watch",
+    "build:h5": "taro build --type h5"
+  },
+  "dependencies": {
+    "@ai-worker-market/config": "workspace:^",
+    "@ai-worker-market/shared": "workspace:^",
+    "@ai-worker-market/ui": "workspace:^",
+    "@tarojs/api": "4.2.0",
+    "@tarojs/components": "^4.2.0",
+    "@tarojs/react": "^4.2.0",
+    "@tarojs/runtime": "^4.2.0",
+    "@tarojs/taro": "^4.2.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-reconciler": "0.29.0",
+    "scheduler": "0.23.2",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@babel/preset-react": "^7.28.5",
+    "@tarojs/cli": "^4.2.0",
+    "@tarojs/plugin-framework-react": "^4.2.0",
+    "@tarojs/plugin-platform-h5": "^4.2.0",
+    "@tarojs/plugin-platform-weapp": "^4.2.0",
+    "@tarojs/shared": "4.2.0",
+    "@tarojs/webpack5-runner": "^4.2.0",
+    "@types/react": "^18.2.79",
+    "@types/react-dom": "^18.2.25",
+    "babel-preset-taro": "^4.2.0",
+    "less": "^4",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,106 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--v3-paper);
+  border: 1px solid var(--v3-line);
+  border-radius: var(--v3-r-sm);
+  padding: 20px;
+  gap: 14px;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  height: 100%;
+}
+
+.card:hover {
+  border-color: var(--v3-brand-500);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.04), 0 0 1px rgba(37, 99, 235, 0.1);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.headerInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--v3-fs-lg);
+  font-weight: 700;
+  color: var(--v3-ink-900);
+  line-height: 1.2;
+}
+
+.workerNo {
+  font-family: var(--v3-font-mono);
+  font-size: var(--v3-fs-xs);
+  font-weight: 500;
+  color: var(--v3-ink-500);
+  background: var(--v3-bg);
+  padding: 2px 8px;
+  border-radius: var(--v3-r-xs);
+}
+
+.jobTitle {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-500);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.intro {
+  font-size: var(--v3-fs-sm);
+  color: var(--v3-ink-700);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 44px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px dashed var(--v3-line);
+}
+
+.left,
+.right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--v3-fs-xs);
+  color: var(--v3-ink-500);
+  font-weight: 500;
+}
+
+.right {
+  gap: 12px;
+}
+
+.divider {
+  color: var(--v3-ink-200);
+}
+
+.served {
+  white-space: nowrap;
+}
+
+.rating {
+  color: var(--v3-action-700);
+  font-weight: 600;
+  font-family: var(--v3-font-mono);
+}

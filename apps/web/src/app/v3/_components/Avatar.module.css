@@ -1,0 +1,56 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+  position: relative;
+  overflow: hidden;
+}
+
+.xs {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.sm {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.md {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+
+.lg {
+  width: 72px;
+  height: 72px;
+  font-size: 26px;
+}
+
+.xl {
+  width: 96px;
+  height: 96px;
+  font-size: 34px;
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.monogram .content {
+  font-weight: 600;
+  color: var(--v3-ink-900);
+}
+
+.emojiWrap .content {
+  font-size: 1.1em;
+}

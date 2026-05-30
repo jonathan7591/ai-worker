@@ -1,0 +1,52 @@
+.wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  font-family: var(--v3-font-mono);
+  font-feature-settings: "tnum";
+}
+
+.sm {
+  font-size: var(--v3-fs-sm);
+  font-weight: 500;
+}
+
+.md {
+  font-size: var(--v3-fs-base);
+  font-weight: 500;
+}
+
+.lg {
+  font-size: var(--v3-fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.default {
+  color: var(--v3-ink-900);
+}
+
+.brand {
+  color: var(--v3-brand-700);
+}
+
+.muted {
+  color: var(--v3-ink-500);
+}
+
+.symbol {
+  font-size: 0.75em;
+  margin-right: 2px;
+}
+
+.num {
+  font-weight: 600;
+}
+
+.unit {
+  margin-left: 4px;
+  font-family: var(--v3-font-sans);
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--v3-ink-500);
+}
