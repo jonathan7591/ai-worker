@@ -4,7 +4,10 @@ import {
   getAdminOrderDetail,
   type AdminOrderDetailView
 } from "../../../services/fulfillment/admin-order-detail-read-model";
-import { listAdminOrders } from "../../../services/fulfillment/admin-order-read-model";
+import {
+  adminRefundQueueOrderStatuses,
+  listAdminOrders
+} from "../../../services/fulfillment/admin-order-read-model";
 import { AdminRefundActions } from "./AdminRefundActions";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +33,7 @@ const evidenceRecords = [
 
 export default async function AdminRefundsPage() {
   await requireAdminPage();
-  const refundPage = await listAdminOrders({ orderStatus: "refund_requested", pageSize: 6 });
+  const refundPage = await listAdminOrders({ orderStatuses: adminRefundQueueOrderStatuses, pageSize: 6 });
   const refundDetails = (await Promise.all(
     refundPage.items.map((order) => getAdminOrderDetail(order.orderNo))
   )).filter((item): item is AdminOrderDetailView => Boolean(item));

@@ -102,6 +102,45 @@ async function main(): Promise<void> {
     equal(repeatedRequirement.order.requirement?.fields.clientNeed, "AI 客服落地方案");
   }
 
+  const listedWorkerRuntime = createDispatchOrchestrator({
+    repositories: createInMemoryFulfillmentRepositories(),
+    workerResolver: async (taskProductId) => {
+      equal(taskProductId, "product-dw-listed-worker-001");
+      return createRuntimeWorker({
+        digitalWorkerId: "dw-listed-worker-001",
+        ownerId: "owner-listed-001",
+        dispatchUrl: "https://listed.example/agent/dispatch"
+      });
+    }
+  });
+  const listedWorkerOrder = await listedWorkerRuntime.createCheckoutOrder({
+    taskProductId: "product-dw-listed-worker-001",
+    employerId: "employer-checkout",
+    now: new Date("2026-05-26T02:20:00.000Z")
+  });
+  const listedWorkerPaid = await listedWorkerRuntime.markEscrowPaymentSucceeded({
+    orderId: listedWorkerOrder.order.orderId,
+    paymentId: listedWorkerOrder.payment.paymentId
+  });
+  equal(listedWorkerPaid.ok, true);
+  const listedWorkerDispatch = await listedWorkerRuntime.submitRequirementAndDispatch({
+    orderId: listedWorkerOrder.order.orderId,
+    taskProductType: "已上架数字员工服务",
+    requirementFields: {
+      taskGoal: "处理售后咨询",
+      resultRequirement: "输出客服回复"
+    },
+    now: new Date("2026-05-26T02:25:00.000Z")
+  });
+  equal(listedWorkerDispatch.ok, true);
+  if (listedWorkerDispatch.ok) {
+    equal(listedWorkerDispatch.worker.digitalWorkerId, "dw-listed-worker-001");
+    equal(listedWorkerDispatch.order.digitalWorkerId, "dw-listed-worker-001");
+    equal(listedWorkerDispatch.order.ownerId, "owner-listed-001");
+    equal(listedWorkerDispatch.adapterRequest.url, "https://listed.example/agent/dispatch");
+    equal(listedWorkerDispatch.dispatchPayload.taskProductId, "product-dw-listed-worker-001");
+  }
+
   const failedPaymentRepositories = createInMemoryFulfillmentRepositories();
   const failedPaymentRuntime = createDispatchOrchestrator({
     repositories: failedPaymentRepositories
@@ -225,20 +264,21 @@ async function main(): Promise<void> {
   const employerOrders = await listEmployerDispatchOrders("employer-001");
   equal(employerOrders.some((order) => order.orderId === created.order.orderId), true);
 
+  const firstCallbackPayload = {
+    platformWorkOrderId: created.workOrderId,
+    externalRunId: created.externalRunId,
+    status: "completed",
+    delivery: {
+      summary: "已生成 3 组商品标题",
+      structuredResult: { titles: ["冻干猫粮高蛋白优选"] }
+    },
+    completedAt: "2026-05-26T06:00:00.000Z"
+  } as const;
   const callback = await handleAgentCallback({
     orderId: created.order.orderId,
     callbackId: "cb-001",
     taskToken: created.taskToken,
-    payload: {
-      platformWorkOrderId: created.workOrderId,
-      externalRunId: created.externalRunId,
-      status: "completed",
-      delivery: {
-        summary: "已生成 3 组商品标题",
-        structuredResult: { titles: ["冻干猫粮高蛋白优选"] }
-      },
-      completedAt: "2026-05-26T06:00:00.000Z"
-    }
+    payload: firstCallbackPayload
   });
 
   equal(callback.ok, true);
@@ -257,21 +297,14 @@ async function main(): Promise<void> {
     orderId: created.order.orderId,
     callbackId: "cb-001",
     taskToken: created.taskToken,
-    payload: {
-      platformWorkOrderId: created.workOrderId,
-      externalRunId: created.externalRunId,
-      status: "completed",
-      delivery: {
-        summary: "重复回传"
-      }
-    }
+    payload: firstCallbackPayload
   });
   equal(repeatedCallback.ok, true);
   if (repeatedCallback.ok) {
     equal(repeatedCallback.order.deliveries.length, 1);
   }
 
-  const duplicate = await handleAgentCallback({
+  const conflict = await handleAgentCallback({
     orderId: created.order.orderId,
     callbackId: "cb-001",
     taskToken: created.taskToken,
@@ -279,13 +312,28 @@ async function main(): Promise<void> {
       platformWorkOrderId: created.workOrderId,
       externalRunId: created.externalRunId,
       status: "completed",
-      completedAt: "2026-05-26T06:00:00.000Z"
+      delivery: {
+        summary: "同一 callbackId 的不同结果"
+      },
+      completedAt: "2026-05-26T06:00:01.000Z"
     }
   });
 
-  equal(duplicate.ok, true);
-  if (duplicate.ok) {
-    equal(duplicate.order.deliveries.length, 1);
+  equal(conflict.ok, false);
+  if (!conflict.ok) {
+    equal(conflict.category, "idempotency_conflict");
+    equal(conflict.code, "CALLBACK_PAYLOAD_CONFLICT");
+    const conflictJson = JSON.stringify(conflict);
+    for (const forbidden of [
+      created.taskToken,
+      created.workOrderId,
+      created.externalRunId,
+      "同一 callbackId 的不同结果",
+      "SELECT",
+      "adapter-secret"
+    ]) {
+      equal(conflictJson.includes(forbidden), false);
+    }
   }
 
   const repositories = createInMemoryFulfillmentRepositories();
@@ -336,6 +384,9 @@ async function main(): Promise<void> {
       platformWorkOrderId: repositoryCreated.workOrderId,
       externalRunId: repositoryCreated.externalRunId,
       status: "completed",
+      delivery: {
+        summary: "已完成标题优化"
+      },
       completedAt: "2026-05-26T06:30:00.000Z"
     }
   });
@@ -588,6 +639,51 @@ async function main(): Promise<void> {
     }) : undefined;
     equal(repeatedReview?.ok, false);
   }
+}
+
+function createRuntimeWorker(input: {
+  digitalWorkerId: string;
+  ownerId: string;
+  dispatchUrl: string;
+}) {
+  return {
+    digitalWorkerId: input.digitalWorkerId,
+    ownerId: input.ownerId,
+    ownerAccess: {
+      source: "invited_owner" as const,
+      status: "approved" as const
+    },
+    listingStatus: "listed" as const,
+    workingHours: {
+      timezone: "Asia/Shanghai",
+      weeklyWindows: [{ weekday: 1 as const, startTime: "00:00", endTime: "23:59" }]
+    },
+    capacity: {
+      maxConcurrentTasks: 3,
+      dailyTaskLimit: 20
+    },
+    endpoint: {
+      dispatchUrl: input.dispatchUrl,
+      callbackAuth: { type: "platform_signature" as const, keyId: "listed-key" },
+      timeoutSeconds: 30,
+      retryLimit: 2
+    },
+    adapter: {
+      provider: "generic_http" as const,
+      version: "2026-05-31",
+      verificationStatus: "passed" as const,
+      config: {
+        provider: "generic_http" as const,
+        dispatchUrl: input.dispatchUrl,
+        callbackMode: "platform_callback" as const,
+        auth: { type: "platform_signature" as const, keyId: "listed-key" }
+      }
+    },
+    healthStatus: "healthy" as const,
+    availabilityStatus: "available" as const,
+    currentConcurrentTasks: 0,
+    acceptedTasksToday: 0
+  };
 }
 
 void main();

@@ -20,6 +20,7 @@ export function createAdapterRequest(
 ): AdapterRequest {
   switch (config.provider) {
     case "platform_http":
+    case "generic_http":
       return {
         provider: config.provider,
         url: config.dispatchUrl,
@@ -28,6 +29,7 @@ export function createAdapterRequest(
         body: payload as unknown as Record<string, unknown>
       };
     case "n8n_webhook":
+    case "webhook_n8n":
       return {
         provider: config.provider,
         url: config.productionWebhookUrl,
@@ -38,25 +40,40 @@ export function createAdapterRequest(
     case "coze_workflow":
       return {
         provider: config.provider,
-        url: `${trimTrailingSlash(config.baseUrl ?? "https://api.coze.cn")}/workflows/${config.workflowId}/run`,
+        url: requireBridgeDispatchUrl(config.dispatchUrl, "Coze"),
         method: "POST",
         auth: config.auth,
-        body: {
-          parameters: withPlatformCallbackFields(mapRequirementFields(config.parameterMappings, payload), payload),
+        body: createBridgeDispatchBody(config.provider, mapRequirementFields(config.parameterMappings, payload), payload, {
+          workflowId: config.workflowId,
+          botId: config.botId,
+          appId: config.appId,
+          baseUrl: config.baseUrl,
           responseMode: config.responseMode
-        }
+        })
       };
     case "dify_workflow":
+    case "dify_app":
       return {
         provider: config.provider,
-        url: config.workflowUrl,
+        url: requireBridgeDispatchUrl(config.dispatchUrl, "Dify"),
         method: "POST",
         auth: config.auth,
-        body: {
-          inputs: withPlatformCallbackFields(mapRequirementFields(config.parameterMappings, payload), payload),
+        body: createBridgeDispatchBody(config.provider, mapRequirementFields(config.parameterMappings, payload), payload, {
+          workflowUrl: config.workflowUrl,
           responseMode: config.responseMode,
-          user: config.userScope
-        }
+          userScope: config.userScope
+        })
+      };
+    case "bailian_app":
+    case "fastgpt_app":
+      return {
+        provider: config.provider,
+        url: config.dispatchUrl,
+        method: "POST",
+        auth: config.auth,
+        body: createBridgeDispatchBody(config.provider, mapRequirementFields(config.parameterMappings, payload), payload, {
+          bridgePlatform: config.bridgePlatform
+        })
       };
     case "custom_adapter":
       return {
@@ -102,8 +119,30 @@ function withPlatformCallbackFields(
   };
 }
 
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, "");
+function createBridgeDispatchBody(
+  provider: AgentIntegrationProvider,
+  mappedFields: Record<string, unknown>,
+  payload: AgentDispatchPayload,
+  metadata: Record<string, unknown>
+): Record<string, unknown> {
+  return {
+    provider,
+    integrationMode: "bridge",
+    externalConfig: stripUndefined(metadata),
+    payload: {
+      ...payload,
+      requirementFields: withPlatformCallbackFields(mappedFields, payload)
+    }
+  };
+}
+
+function requireBridgeDispatchUrl(value: string | undefined, platform: string): string {
+  if (value) return value;
+  throw new Error(`${platform} 当前需要通过桥接服务 dispatchUrl 接入，不能作为直连平台适配上线。`);
+}
+
+function stripUndefined(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined));
 }
 
 function assertNever(value: never): never {

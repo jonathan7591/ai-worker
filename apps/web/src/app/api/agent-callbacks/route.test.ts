@@ -71,6 +71,155 @@ async function main(): Promise<void> {
   });
   assert.equal(signed.status, 200);
   assert.equal((await signed.json() as any).ok, true);
+  const signedReplay = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: rawBody
+  }), {
+    orchestrator: runtime,
+    secretResolver: async () => "route-secret",
+    now: new Date("2026-05-27T09:05:30.000Z")
+  });
+  assert.equal(signedReplay.status, 200);
+  assert.equal((await signedReplay.json() as any).ok, true);
+  const signedReceipts = await repositories.callbacks.listByOrderId(created.order.orderId);
+  assert.equal(signedReceipts.filter((receipt) => receipt.callbackId === "cb-route-001").length, 1);
+
+  const conflictRawBody = JSON.stringify({
+    orderId: created.order.orderId,
+    callbackId: "cb-route-001",
+    taskToken: created.taskToken,
+    payload: {
+      platformWorkOrderId: created.workOrderId,
+      externalRunId: created.externalRunId,
+      status: "completed",
+      delivery: {
+        summary: "被篡改的不同回调结果",
+        structuredResult: {
+          taskToken: created.taskToken,
+          sql: "SELECT * FROM callback_receipts",
+          adapterSecret: "adapter-secret-value"
+        }
+      },
+      completedAt: "2026-05-27T09:05:01.000Z"
+    }
+  });
+  const conflictHeaders = await buildPlatformSignatureHeaders({
+    body: conflictRawBody,
+    keyId: "official-key",
+    timestamp: "2026-05-27T09:05:01.000Z",
+    workOrderId: created.workOrderId,
+    secretResolver: async () => "route-secret"
+  });
+  const signedConflict = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...conflictHeaders },
+    body: conflictRawBody
+  }), {
+    orchestrator: runtime,
+    secretResolver: async () => "route-secret",
+    now: new Date("2026-05-27T09:05:30.000Z")
+  });
+  assert.equal(signedConflict.status, 409);
+  const signedConflictBody = await signedConflict.json() as any;
+  assert.equal(signedConflictBody.category, "idempotency_conflict");
+  assert.equal(signedConflictBody.code, "CALLBACK_PAYLOAD_CONFLICT");
+  const signedConflictJson = JSON.stringify(signedConflictBody);
+  for (const forbidden of [
+    created.taskToken,
+    created.workOrderId,
+    created.externalRunId,
+    "被篡改的不同回调结果",
+    "SELECT * FROM callback_receipts",
+    "adapter-secret-value"
+  ]) {
+    assert.equal(signedConflictJson.includes(forbidden), false);
+  }
+  const conflictReceipts = await repositories.callbacks.listByOrderId(created.order.orderId);
+  assert.equal(conflictReceipts.filter((receipt) => receipt.callbackId === "cb-route-001").length, 1);
+
+  const p0Created = await runtime.createDispatchOrder({
+    taskProductId: "product-title",
+    taskProductType: "商品标题优化",
+    requirementFields: { product: "自动喂食器" },
+    employerId: "employer-callback-route",
+    now: new Date("2026-05-27T09:02:00.000Z")
+  });
+  p0Created.adapterRequest.auth = { type: "none" };
+  await repositories.dispatches.create({
+    orderId: p0Created.order.orderId,
+    workOrderId: p0Created.workOrderId,
+    taskToken: p0Created.taskToken,
+    externalRunId: p0Created.externalRunId,
+    dispatchPayload: p0Created.dispatchPayload,
+    adapterRequest: p0Created.adapterRequest,
+    digitalWorkerId: p0Created.worker.digitalWorkerId,
+    ownerId: p0Created.worker.ownerId,
+    deadlineAt: "2026-05-27T10:02:00.000Z",
+    createdAt: "2026-05-27T09:02:00.000Z",
+    acceptedAt: "2026-05-27T09:02:00.000Z",
+    dispatchStatus: "sent",
+    attemptCount: 0
+  });
+
+  const p0RawBody = JSON.stringify({
+    orderId: p0Created.order.orderId,
+    callbackId: "cb-route-p0-token",
+    taskToken: p0Created.taskToken,
+    payload: {
+      platformWorkOrderId: p0Created.workOrderId,
+      externalRunId: p0Created.externalRunId,
+      status: "completed",
+      completedAt: "2026-05-27T09:07:00.000Z",
+      delivery: {
+        summary: "已完成自动喂食器标题优化"
+      }
+    }
+  });
+  const p0 = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: p0RawBody
+  }), {
+    orchestrator: runtime,
+    now: new Date("2026-05-27T09:07:30.000Z")
+  });
+  assert.equal(p0.status, 200);
+  assert.equal((await p0.json() as any).ok, true);
+
+  const previousPolicyNodeEnv = process.env.NODE_ENV;
+  const previousPolicyVercelEnv = process.env.VERCEL_ENV;
+  const previousPolicyAppEnv = process.env.APP_ENV;
+  restoreEnvValue("NODE_ENV", "production");
+  delete process.env.VERCEL_ENV;
+  delete process.env.APP_ENV;
+
+  const productionUnsigned = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: p0RawBody
+  }), {
+    orchestrator: runtime,
+    now: new Date("2026-05-27T09:07:30.000Z")
+  });
+  assert.equal(productionUnsigned.status, 401);
+  assert.equal((await productionUnsigned.json() as any).reason, "Callback signature required");
+
+  restoreEnvValue("NODE_ENV", "development");
+  const developmentUnsigned = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: p0RawBody
+  }), {
+    orchestrator: runtime,
+    now: new Date("2026-05-27T09:07:30.000Z")
+  });
+  assert.equal(developmentUnsigned.status, 200);
+  assert.equal((await developmentUnsigned.json() as any).ok, true);
+
+  restoreEnvValue("NODE_ENV", previousPolicyNodeEnv);
+  restoreEnvValue("VERCEL_ENV", previousPolicyVercelEnv);
+  restoreEnvValue("APP_ENV", previousPolicyAppEnv);
 
   const tampered = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
     method: "POST",
@@ -110,7 +259,10 @@ async function main(): Promise<void> {
       workOrderId: aliasCreated.workOrderId,
       externalRunId: aliasCreated.externalRunId,
       status: "completed",
-      completedAt: "2026-05-27T09:06:00.000Z"
+      completedAt: "2026-05-27T09:06:00.000Z",
+      delivery: {
+        summary: "已完成猫砂盆标题优化"
+      }
     }
   });
   const aliasHeaders = await buildPlatformSignatureHeaders({
@@ -157,6 +309,31 @@ async function main(): Promise<void> {
   assert.equal(unsupportedProvider.status, 400);
   assert.equal((await unsupportedProvider.json() as any).category, "unsupported_provider");
 
+  const emptyCompletedRaw = JSON.stringify({
+    orderId: created.order.orderId,
+    callbackId: "cb-route-empty-completed",
+    taskToken: created.taskToken,
+    payload: {
+      platformWorkOrderId: created.workOrderId,
+      externalRunId: created.externalRunId,
+      status: "completed"
+    }
+  });
+  const emptyCompleted = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...await sign(emptyCompletedRaw, created.workOrderId)
+    },
+    body: emptyCompletedRaw
+  }), {
+    orchestrator: runtime,
+    secretResolver: async () => "route-secret",
+    now: new Date("2026-05-27T09:05:30.000Z")
+  });
+  assert.equal(emptyCompleted.status, 400);
+  assert.equal((await emptyCompleted.json() as any).reason, "Missing completed delivery");
+
   const expired = await handleAgentCallbackRequest(new Request("http://localhost/api/agent-callbacks", {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
@@ -181,7 +358,10 @@ async function main(): Promise<void> {
     taskToken: created.taskToken,
     payload: {
       platformWorkOrderId: created.workOrderId,
-      status: "completed"
+      status: "completed",
+      delivery: {
+        summary: "已完成默认密钥校验用结果"
+      }
     }
   });
   const defaultSecretHeaders = await buildPlatformSignatureHeaders({

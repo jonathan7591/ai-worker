@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { OrderLifecycleSnapshot } from "@ai-worker-market/shared";
+import type { OrderLifecycleEvent, OrderLifecycleSnapshot } from "@ai-worker-market/shared";
 import type { FulfillmentRepositories } from "./fulfillment-repositories";
 import { OrderConflictError } from "./fulfillment-repositories";
 import { createDefaultFulfillmentRepositories } from "./dispatch-orchestrator";
 import { seedOrderSnapshots } from "../../db/seed-data";
 
-export type OwnerOrderAction = "request_more_material" | "submit_delivery";
+export type OwnerOrderAction = "request_more_material" | "submit_delivery" | "respond_refund";
 
 export interface ApplyOwnerOrderActionInput {
   ownerId: string;
@@ -20,7 +20,7 @@ export type ApplyOwnerOrderActionOutcome =
   | { ok: true; order: OrderLifecycleSnapshot; message: string }
   | { ok: false; reason: string };
 
-export const ownerOrderActions: OwnerOrderAction[] = ["request_more_material", "submit_delivery"];
+export const ownerOrderActions: OwnerOrderAction[] = ["request_more_material", "submit_delivery", "respond_refund"];
 
 export async function applyOwnerOrderAction(
   input: ApplyOwnerOrderActionInput,
@@ -45,7 +45,7 @@ export async function applyOwnerOrderAction(
       await activeRepositories!.orders.save(result.order, {
         previousSnapshot: snapshot,
         actorUserId: input.actorUserId ?? input.ownerId,
-        action: input.action
+        action: getLifecycleEventForOwnerAction(input.action)
       });
     } catch (error) {
       if (error instanceof OrderConflictError) {
@@ -56,6 +56,11 @@ export async function applyOwnerOrderAction(
   }
 
   return result;
+}
+
+function getLifecycleEventForOwnerAction(action: OwnerOrderAction): OrderLifecycleEvent {
+  if (action === "respond_refund") return "request_refund";
+  return action;
 }
 
 export function reduceOwnerOrderAction(
@@ -72,6 +77,10 @@ export function reduceOwnerOrderAction(
 
   if (input.action === "submit_delivery") {
     return reduceSubmitDelivery(snapshot, input);
+  }
+
+  if (input.action === "respond_refund") {
+    return reduceRefundResponse(snapshot, input);
   }
 
   return reduceMaterialRequest(snapshot, input);
@@ -152,6 +161,11 @@ function reduceSubmitDelivery(
       orderStatus: "delivered_to_platform",
       workOrderStatus: "delivered",
       qualityCheckStatus: "pending",
+      revisionRequests: snapshot.revisionRequests.map((revision) =>
+        revision.status === "pending" || revision.status === "in_progress"
+          ? { ...revision, status: "redelivered" as const }
+          : revision
+      ),
       deliveries: [
         ...snapshot.deliveries,
         {
@@ -172,6 +186,44 @@ function reduceSubmitDelivery(
           fromStatus: snapshot.orderStatus,
           toStatus: "delivered_to_platform",
           reason: summary,
+          createdAt: nowIso
+        }
+      ]
+    }
+  };
+}
+
+function reduceRefundResponse(
+  snapshot: OrderLifecycleSnapshot,
+  input: Pick<ApplyOwnerOrderActionInput, "ownerId" | "actorUserId" | "message" | "now">
+): ApplyOwnerOrderActionOutcome {
+  const message = input.message?.trim();
+  if (!message) return { ok: false, reason: "请填写退款说明。" };
+
+  if (!["requested", "under_review", "owner_responding", "platform_arbitrating"].includes(snapshot.refundStatus)) {
+    return { ok: false, reason: "当前任务没有待处理退款申请。" };
+  }
+
+  const nowIso = (input.now ?? new Date()).toISOString();
+  const auditId = `audit-${Date.now()}-${randomUUID().slice(0, 8)}`;
+
+  return {
+    ok: true,
+    message: "退款说明已提交，等待平台处理。",
+    order: {
+      ...snapshot,
+      refundStatus: "owner_responding",
+      settlementStatus: "blocked",
+      auditLogs: [
+        ...snapshot.auditLogs,
+        {
+          id: auditId,
+          actorRole: "owner",
+          actorId: input.actorUserId ?? input.ownerId,
+          action: "request_refund",
+          fromStatus: snapshot.orderStatus,
+          toStatus: snapshot.orderStatus,
+          reason: `Owner 退款说明：${message}`,
           createdAt: nowIso
         }
       ]

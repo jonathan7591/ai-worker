@@ -1,6 +1,4 @@
 import { and, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import type {
   AdapterRequest,
   AgentCallbackPayload,
@@ -19,6 +17,7 @@ import {
   refundCases,
   settlementRecords
 } from "../../db/schema";
+import { getSharedDrizzleDb } from "../../db/mysql";
 import type {
   CallbackReceiptRecord,
   DispatchExecutionRecord,
@@ -242,6 +241,25 @@ export function createDrizzleFulfillmentRepositories(
           ));
         return rows.length > 0;
       },
+      async getReceipt(orderId, callbackId) {
+        const rows = await db.select({
+          orderId: callbackReceipts.orderId,
+          callbackId: callbackReceipts.callbackId,
+          payload: callbackReceipts.payload,
+          payloadHash: callbackReceipts.payloadHash,
+          receivedAt: callbackReceipts.receivedAt,
+          status: callbackReceipts.status,
+          failureReason: callbackReceipts.failureReason,
+          appliedAt: callbackReceipts.appliedAt
+        })
+          .from(callbackReceipts)
+          .where(and(
+            eq(callbackReceipts.orderId, orderId),
+            eq(callbackReceipts.callbackId, callbackId)
+          ))
+          .limit(1);
+        return rows[0] ? mapCallbackFromRow(rows[0]) : null;
+      },
       async recordReceived(record) {
         try {
           await db.insert(callbackReceipts).values(mapCallbackToRow(record));
@@ -279,6 +297,7 @@ export function createDrizzleFulfillmentRepositories(
           orderId: callbackReceipts.orderId,
           callbackId: callbackReceipts.callbackId,
           payload: callbackReceipts.payload,
+          payloadHash: callbackReceipts.payloadHash,
           receivedAt: callbackReceipts.receivedAt,
           status: callbackReceipts.status,
           failureReason: callbackReceipts.failureReason,
@@ -362,8 +381,7 @@ function getDrizzleDb(): DrizzleFulfillmentDb {
     if (!databaseUrl) {
       throw new Error("DATABASE_URL is required when FULFILLMENT_REPOSITORY=mysql");
     }
-    const pool = mysql.createPool(databaseUrl);
-    drizzleDb = drizzle(pool, { mode: "default" }) as unknown as DrizzleFulfillmentDb;
+    drizzleDb = getSharedDrizzleDb<DrizzleFulfillmentDb>(databaseUrl);
   }
 
   return drizzleDb;
@@ -599,6 +617,7 @@ function mapCallbackToRow(record: CallbackReceiptRecord): Record<string, unknown
     orderId: record.orderId,
     callbackId: record.callbackId,
     payload: clone(record.payload),
+    payloadHash: record.payloadHash ?? null,
     receivedAt: new Date(record.receivedAt),
     status: record.status,
     failureReason: record.failureReason ?? null,
@@ -611,6 +630,7 @@ function mapCallbackFromRow(row: Record<string, unknown>): CallbackReceiptRecord
     orderId: String(row.orderId),
     callbackId: String(row.callbackId),
     payload: clone(row.payload) as AgentCallbackPayload,
+    payloadHash: row.payloadHash ? String(row.payloadHash) : undefined,
     receivedAt: toIso(row.receivedAt),
     status: assertCallbackStatus(String(row.status)),
     failureReason: row.failureReason ? String(row.failureReason) : undefined,

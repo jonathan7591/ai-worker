@@ -17,7 +17,9 @@ async function main(): Promise<void> {
     name: "星野个护旗舰店",
     contact: "ops@example.com",
     role: "employer",
-    scenario: "希望用数字员工整理商品详情页素材"
+    scenario: "希望用数字员工整理商品详情页素材",
+    password: "Secure@2026",
+    confirmPassword: "Secure@2026"
   }));
   assert.equal(ok.status, 200);
   const payload = await ok.json() as any;
@@ -30,7 +32,9 @@ async function main(): Promise<void> {
     name: "邀约服务商",
     contact: "owner@example.com",
     role: "owner",
-    scenario: "已有可交付的数字员工服务"
+    scenario: "已有可交付的数字员工服务",
+    password: "Secure@2026",
+    confirmPassword: "Secure@2026"
   }));
   assert.equal(ownerMissingInvite.status, 400);
 
@@ -39,6 +43,8 @@ async function main(): Promise<void> {
     contact: "owner@example.com",
     role: "owner",
     scenario: "已有可交付的数字员工服务",
+    password: "Secure@2026",
+    confirmPassword: "Secure@2026",
     inviteCode: "OWNER-DEMO-001"
   }));
   assert.equal(ownerOk.status, 200);

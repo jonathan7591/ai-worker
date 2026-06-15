@@ -4,6 +4,7 @@ import {
   getDispatchOrderByKey,
   mapUserOrderDetail
 } from "../../../../services/fulfillment/dispatch-orchestrator";
+import { withApiErrorBoundary } from "../../../../services/api/api-error";
 import { seedOrderSnapshots } from "../../../../db/seed-data";
 import {
   userOrderActions,
@@ -14,9 +15,11 @@ import { canMutateUserOrder, canReadUserOrder } from "../../../../services/auth/
 
 export const runtime = "nodejs";
 
-export async function GET(
+type RouteContext = { params: Promise<{ orderId: string }> };
+
+async function getHandler(
   request: Request,
-  context: { params: Promise<{ orderId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -34,9 +37,9 @@ export async function GET(
   return NextResponse.json({ ok: true, order: mapUserOrderDetail(order) });
 }
 
-export async function POST(
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ orderId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -93,3 +96,6 @@ export async function POST(
     order: mapUserOrderDetail(result.order)
   });
 }
+
+export const GET = withApiErrorBoundary<RouteContext>(getHandler);
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

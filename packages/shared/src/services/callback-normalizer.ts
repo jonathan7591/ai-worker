@@ -41,15 +41,28 @@ export function normalizeCallbackResult(
     return error(provider, "unsupported_status", "Unsupported callback status", rawBody);
   }
 
+  const delivery = status === "completed" ? normalizeDelivery(provider, rawBody) : undefined;
+  const needsMoreMaterialMessage = status === "needs_more_material" ? getFirstString(rawBody, ["needsMoreMaterialMessage", "message"]) : undefined;
+  const failureReason = status === "failed" ? getFirstString(rawBody, ["failureReason", "reason", "error", "message"]) : undefined;
+  if (status === "completed" && !hasDeliveryContent(delivery)) {
+    return error(provider, "missing_required_field", "Missing completed delivery", rawBody);
+  }
+  if (status === "failed" && !failureReason) {
+    return error(provider, "missing_required_field", "Missing failureReason", rawBody);
+  }
+  if (status === "needs_more_material" && !needsMoreMaterialMessage) {
+    return error(provider, "missing_required_field", "Missing needsMoreMaterialMessage", rawBody);
+  }
+
   const payload: AgentCallbackPayload = {
     platformWorkOrderId,
     status,
     externalRunId: getExternalRunId(provider, rawBody),
     completedAt: getFirstString(rawBody, ["completedAt", "finishedAt", "completed_at", "finished_at"]),
-    needsMoreMaterialMessage: status === "needs_more_material" ? getFirstString(rawBody, ["needsMoreMaterialMessage", "message"]) : undefined,
-    failureReason: status === "failed" ? getFirstString(rawBody, ["failureReason", "reason", "error", "message"]) : undefined,
+    needsMoreMaterialMessage,
+    failureReason,
     logSummary: getFirstString(rawBody, ["logSummary", "log"]),
-    delivery: status === "completed" ? normalizeDelivery(provider, rawBody) : undefined,
+    delivery,
     signature: getFirstString(rawBody, ["signature"])
   };
 
@@ -92,6 +105,15 @@ function normalizeDelivery(
   };
 
   return stripUndefined(delivery);
+}
+
+function hasDeliveryContent(delivery: AgentCallbackDelivery | undefined): boolean {
+  if (!delivery) return false;
+  if (delivery.summary || delivery.text) return true;
+  if (delivery.structuredResult && Object.keys(delivery.structuredResult).length > 0) return true;
+  if (delivery.links && delivery.links.length > 0) return true;
+  if (delivery.attachments && delivery.attachments.length > 0) return true;
+  return false;
 }
 
 function getStructuredResult(
@@ -153,6 +175,7 @@ function error(
   reason: string,
   rawBody: unknown
 ): NormalizeCallbackResult {
+  const sanitizedRaw = redactSecrets(rawBody);
   return {
     ok: false,
     error: {
@@ -160,7 +183,7 @@ function error(
       category,
       retryable: false,
       reason,
-      raw: truncate(JSON.stringify(rawBody))
+      raw: truncate(JSON.stringify(sanitizedRaw))
     }
   };
 }
@@ -173,14 +196,42 @@ function truncate(raw: string): string {
   return raw.length > 2000 ? `${raw.slice(0, 2000)}...` : raw;
 }
 
+function redactSecrets(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactSecrets);
+  if (!isRecord(value)) return value;
+
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    const lowerKey = key.toLowerCase();
+    const isSecretRef = lowerKey.endsWith("secretref") || lowerKey === "secretref" || lowerKey === "keyid";
+    const shouldRedact = !isSecretRef && [
+      "token",
+      "secret",
+      "password",
+      "authorization",
+      "api_key",
+      "apikey",
+      "bearer",
+      "signature"
+    ].some((term) => lowerKey.includes(term));
+    return [key, shouldRedact ? "[REDACTED]" : redactSecrets(item)];
+  }));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isSupportedProvider(provider: string): provider is AgentIntegrationProvider {
   return provider === "platform_http"
+    || provider === "generic_http"
     || provider === "coze_workflow"
     || provider === "n8n_webhook"
+    || provider === "webhook_n8n"
     || provider === "dify_workflow"
+    || provider === "dify_app"
+    || provider === "bailian_app"
+    || provider === "fastgpt_app"
+    || provider === "local_agent_gateway"
+    || provider === "mcp_tool_agent"
     || provider === "custom_adapter";
 }

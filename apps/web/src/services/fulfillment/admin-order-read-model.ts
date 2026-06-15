@@ -1,6 +1,4 @@
 import { and, desc, eq, lt, or } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import {
   digitalWorkers,
   fulfillmentOrders,
@@ -19,9 +17,11 @@ import {
   getCursorPageLimit,
   type CursorPageResult
 } from "./cursor-pagination";
+import { getSharedDrizzleDb } from "../../db/mysql";
 
 export interface AdminOrderListFilters {
   orderStatus?: string;
+  orderStatuses?: string[];
   paymentStatus?: string;
   workOrderStatus?: string;
   ownerId?: string;
@@ -78,6 +78,8 @@ export interface AdminOrderReadDb {
 
 let adminOrderReadDb: AdminOrderReadDb | undefined;
 
+export const adminRefundQueueOrderStatuses = ["refund_requested", "arbitration"];
+
 export async function listAdminOrders(
   filters: AdminOrderListFilters,
   db?: AdminOrderReadDb
@@ -128,6 +130,7 @@ export function listSeedAdminOrders(filters: AdminOrderListFilters): CursorPageR
   const cursor = decodeCursor(filters.cursor);
   const filtered = seedOrderSnapshots
     .filter((order) => !filters.orderStatus || order.orderStatus === filters.orderStatus)
+    .filter((order) => !filters.orderStatuses?.length || filters.orderStatuses.includes(order.orderStatus))
     .filter((order) => !filters.paymentStatus || order.paymentStatus === filters.paymentStatus)
     .filter((order) => !filters.workOrderStatus || order.workOrderStatus === filters.workOrderStatus)
     .filter((order) => !filters.ownerId || order.ownerId === filters.ownerId)
@@ -149,8 +152,7 @@ function getAdminOrderReadDb(): AdminOrderReadDb {
     if (!databaseUrl) {
       throw new Error("DATABASE_URL is required to read admin order list.");
     }
-    const pool = mysql.createPool(databaseUrl);
-    adminOrderReadDb = drizzle(pool, { mode: "default" }) as unknown as AdminOrderReadDb;
+    adminOrderReadDb = getSharedDrizzleDb<AdminOrderReadDb>(databaseUrl);
   }
 
   return adminOrderReadDb;
@@ -160,6 +162,7 @@ function buildAdminOrderWhere(filters: AdminOrderListFilters): unknown {
   const cursor = decodeCursor(filters.cursor);
   const conditions = [
     filters.orderStatus ? eq(fulfillmentOrders.orderStatus, filters.orderStatus) : undefined,
+    filters.orderStatuses?.length ? or(...filters.orderStatuses.map((status) => eq(fulfillmentOrders.orderStatus, status))) : undefined,
     filters.paymentStatus ? eq(fulfillmentOrders.paymentStatus, filters.paymentStatus) : undefined,
     filters.workOrderStatus ? eq(fulfillmentOrders.workOrderStatus, filters.workOrderStatus) : undefined,
     filters.ownerId ? eq(fulfillmentOrders.ownerId, filters.ownerId) : undefined,

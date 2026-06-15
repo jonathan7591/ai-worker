@@ -3,10 +3,11 @@ import {
   authCookieName,
   getAuthCookieOptions
 } from "../../../../services/auth/session-service";
+import { withApiErrorBoundary } from "../../../../services/api/api-error";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+async function postHandler() {
   const response = NextResponse.json({ ok: true });
   response.cookies.set(authCookieName, "", {
     ...getAuthCookieOptions(),
@@ -14,3 +15,5 @@ export async function POST() {
   });
   return response;
 }
+
+export const POST = withApiErrorBoundary(postHandler);

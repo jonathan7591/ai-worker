@@ -5,13 +5,16 @@ import {
   ownerOrderActions,
   type OwnerOrderAction
 } from "../../../../../../services/fulfillment/owner-order-action-service";
+import { withApiErrorBoundary } from "../../../../../../services/api/api-error";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(
+type RouteContext = { params: Promise<{ orderId: string }> };
+
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ orderId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -53,8 +56,14 @@ export async function POST(
       orderStatus: result.order.orderStatus,
       workOrderStatus: result.order.workOrderStatus,
       qualityCheckStatus: result.order.qualityCheckStatus,
+      refundStatus: result.order.refundStatus,
+      settlementStatus: result.order.settlementStatus,
       materialRequestCount: result.order.materialRequests?.length ?? 0,
+      revisionRequestCount: result.order.revisionRequests.length,
+      refundCaseCount: result.order.refundCases.length,
       deliveryCount: result.order.deliveries.length
     }
   });
 }
+
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

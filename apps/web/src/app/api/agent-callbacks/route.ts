@@ -1,7 +1,10 @@
 import { handleAgentCallbackRequest } from "./handler";
+import { withApiErrorBoundary } from "../../../services/api/api-error";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   return handleAgentCallbackRequest(request);
 }
+
+export const POST = withApiErrorBoundary(postHandler);

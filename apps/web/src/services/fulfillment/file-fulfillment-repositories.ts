@@ -139,6 +139,11 @@ export function createFileFulfillmentRepositories(
         const store = await readStore(filePath);
         return Boolean(store.callbacks[getCallbackKey(orderId, callbackId)]);
       },
+      async getReceipt(orderId, callbackId) {
+        const store = await readStore(filePath);
+        const record = store.callbacks[getCallbackKey(orderId, callbackId)];
+        return record ? clone(record) : null;
+      },
       async recordReceived(record) {
         let inserted = false;
         await updateStore(filePath, (store) => {

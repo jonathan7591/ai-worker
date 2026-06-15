@@ -1,11 +1,16 @@
+import { eq } from "drizzle-orm";
 import {
   applyAgentCallback,
   createAdapterRequest,
   createAgentDispatchPayload,
+  explainWorkerDispatchEligibility,
   selectDispatchCandidate,
   transitionOrderSnapshot
 } from "@ai-worker-market/shared";
 import type {
+  AgentAdapterAuth,
+  AgentAdapterConfig,
+  AgentIntegrationProvider,
   AdapterRequest,
   AgentCallbackPayload,
   AgentDispatchPayload,
@@ -15,6 +20,7 @@ import type {
 } from "@ai-worker-market/shared";
 import {
   createInMemoryFulfillmentRepositories,
+  type DispatchExecutionRecord,
   type FulfillmentRepositories,
   type PaymentRecord
 } from "./fulfillment-repositories";
@@ -32,6 +38,14 @@ import {
   reduceAdminAction,
   type AdminOrderAction
 } from "./admin-order-action-service";
+import { getBuiltInTaskProductAmount } from "./checkout-product-gate";
+import {
+  getStoredOwnerWorker,
+  type SubmittedOwnerWorker
+} from "./owner-worker-listing-service";
+import { digitalWorkers } from "../../db/schema";
+import { getSharedDrizzleDb } from "../../db/mysql";
+import { hashRequestBody } from "../api/idempotency";
 
 export interface CreateDispatchOrderInput {
   taskProductId: string;
@@ -157,7 +171,12 @@ export interface HandleAgentCallbackInput {
 
 export type HandleAgentCallbackResult =
   | { ok: true; order: OrderLifecycleSnapshot }
-  | { ok: false; reason: string };
+  | {
+      ok: false;
+      reason: string;
+      category?: "idempotency_conflict";
+      code?: "CALLBACK_PAYLOAD_CONFLICT";
+    };
 
 export interface ApplyRuntimeAdminOrderActionInput {
   orderKey: string;
@@ -188,7 +207,25 @@ export interface DispatchOrchestrator {
 
 export interface CreateDispatchOrchestratorOptions {
   repositories?: FulfillmentRepositories;
+  workerResolver?: DispatchWorkerResolver;
 }
+
+export type DispatchWorkerResolver = (
+  taskProductId: string,
+  now: Date
+) => Promise<DigitalWorkerRuntimeConfig | undefined>;
+
+interface DispatchWorkerDb {
+  select(selection?: Record<string, unknown>): {
+    from(table: unknown): {
+      where(condition: unknown): {
+        limit(count: number): Promise<Array<Record<string, unknown>>>;
+      };
+    };
+  };
+}
+
+let dispatchWorkerDb: DispatchWorkerDb | undefined;
 
 let defaultOrchestrator: DispatchOrchestrator | undefined;
 
@@ -196,6 +233,7 @@ export function createDispatchOrchestrator(
   options: CreateDispatchOrchestratorOptions = {}
 ): DispatchOrchestrator {
   const repositories = options.repositories ?? createInMemoryFulfillmentRepositories();
+  const workerResolver = options.workerResolver ?? resolveDispatchWorkerForProduct;
 
   return {
     async createCheckoutOrder(input) {
@@ -281,7 +319,7 @@ export function createDispatchOrchestrator(
         return {
           ok: true,
           order: existingOrder,
-          worker: getRuntimeWorker(existingDispatch.digitalWorkerId),
+          worker: getRuntimeWorkerForDispatch(existingDispatch),
           workOrderId: existingDispatch.workOrderId,
           taskToken: existingDispatch.taskToken,
           externalRunId: existingDispatch.externalRunId,
@@ -317,7 +355,8 @@ export function createDispatchOrchestrator(
         taskProductType: input.taskProductType,
         requirementFields: input.requirementFields,
         now,
-        repositories: transactionRepositories
+        repositories: transactionRepositories,
+        workerResolver
       }));
       return { ok: true, ...dispatched };
     },
@@ -354,7 +393,8 @@ export function createDispatchOrchestrator(
         taskProductType: input.taskProductType,
         requirementFields: input.requirementFields,
         now,
-        repositories
+        repositories,
+        workerResolver
       });
     },
     async handleAgentCallback(input) {
@@ -369,8 +409,18 @@ export function createDispatchOrchestrator(
         return { ok: false, reason: "Dispatch not found" };
       }
 
-      const processed = await repositories.callbacks.hasProcessed(input.orderId, input.callbackId);
-      if (processed) {
+      const payloadHash = hashRequestBody(input.payload);
+      const existingReceipt = await repositories.callbacks.getReceipt(input.orderId, input.callbackId);
+      if (existingReceipt) {
+        const existingPayloadHash = existingReceipt.payloadHash ?? hashRequestBody(existingReceipt.payload);
+        if (existingPayloadHash !== payloadHash) {
+          return {
+            ok: false,
+            reason: "Callback payload conflict",
+            category: "idempotency_conflict",
+            code: "CALLBACK_PAYLOAD_CONFLICT"
+          };
+        }
         return { ok: true, order };
       }
 
@@ -378,10 +428,22 @@ export function createDispatchOrchestrator(
         orderId: input.orderId,
         callbackId: input.callbackId,
         payload: input.payload,
+        payloadHash,
         receivedAt: new Date().toISOString(),
         status: "received"
       });
       if (!inserted) {
+        const duplicateReceipt = await repositories.callbacks.getReceipt(input.orderId, input.callbackId);
+        const duplicatePayloadHash = duplicateReceipt?.payloadHash
+          ?? (duplicateReceipt ? hashRequestBody(duplicateReceipt.payload) : payloadHash);
+        if (duplicatePayloadHash !== payloadHash) {
+          return {
+            ok: false,
+            reason: "Callback payload conflict",
+            category: "idempotency_conflict",
+            code: "CALLBACK_PAYLOAD_CONFLICT"
+          };
+        }
         return { ok: true, order };
       }
 
@@ -478,12 +540,13 @@ async function dispatchSubmittedOrder(input: {
   requirementFields: Record<string, string>;
   now: Date;
   repositories: FulfillmentRepositories;
+  workerResolver: DispatchWorkerResolver;
 }): Promise<CreateDispatchOrderResult> {
   const nowIso = input.now.toISOString();
   const workOrderId = `wo-${Date.now()}`;
   const taskToken = `task-token-${Date.now()}`;
   const externalRunId = `run-${Date.now()}`;
-  const worker = selectDispatchCandidate(invitedWorkerPool, input.now);
+  const worker = await input.workerResolver(input.order.taskProductId, input.now);
   if (!worker || !worker.adapter) {
     throw new Error("No available digital worker");
   }
@@ -632,8 +695,53 @@ function getRuntimeAdminAuditEvent(action: AdminOrderAction): OrderLifecycleEven
   return "close_order";
 }
 
-function getRuntimeWorker(digitalWorkerId: string): DigitalWorkerRuntimeConfig {
-  return invitedWorkerPool.find((worker) => worker.digitalWorkerId === digitalWorkerId) ?? invitedWorkerPool[0]!;
+function getRuntimeWorkerForDispatch(dispatch: DispatchExecutionRecord): DigitalWorkerRuntimeConfig {
+  return invitedWorkerPool.find((worker) => worker.digitalWorkerId === dispatch.digitalWorkerId) ?? {
+    digitalWorkerId: dispatch.digitalWorkerId,
+    ownerId: dispatch.ownerId,
+    ownerAccess: {
+      source: "invited_owner",
+      status: "approved"
+    },
+    listingStatus: "listed",
+    workingHours: {
+      timezone: "Asia/Shanghai",
+      weeklyWindows: [{ weekday: 1, startTime: "00:00", endTime: "23:59" }]
+    },
+    capacity: {
+      maxConcurrentTasks: 1,
+      dailyTaskLimit: 1
+    },
+    endpoint: {
+      dispatchUrl: dispatch.adapterRequest.url,
+      callbackAuth: { type: "platform_signature" },
+      timeoutSeconds: 30,
+      retryLimit: 2
+    },
+    adapter: {
+      provider: dispatch.adapterRequest.provider,
+      version: "2026-05-31",
+      verificationStatus: "passed",
+      config: dispatch.adapterRequest.provider === "webhook_n8n" || dispatch.adapterRequest.provider === "n8n_webhook"
+        ? {
+            provider: dispatch.adapterRequest.provider,
+            productionWebhookUrl: dispatch.adapterRequest.url,
+            auth: dispatch.adapterRequest.auth,
+            respondMode: "when_finished",
+            parameterMappings: []
+          }
+        : {
+            provider: dispatch.adapterRequest.provider === "generic_http" ? "generic_http" : "platform_http",
+            dispatchUrl: dispatch.adapterRequest.url,
+            callbackMode: "platform_callback",
+            auth: dispatch.adapterRequest.auth
+          }
+    },
+    healthStatus: "healthy",
+    availabilityStatus: "available",
+    currentConcurrentTasks: 0,
+    acceptedTasksToday: 0
+  };
 }
 
 export function getDispatchOrder(orderId: string): Promise<OrderLifecycleSnapshot | undefined> {
@@ -987,14 +1095,264 @@ function createInitialOrder(input: {
 }
 
 function getTaskProductAmountInCents(taskProductId: string): number {
-  const prices: Record<string, number> = {
-    "product-title": 3900,
-    "product-detail-copy": 3900,
-    "product-redbook-note": 3900,
-    "product-proposal": 19900
+  return getBuiltInTaskProductAmount(taskProductId) ?? 3900;
+}
+
+async function resolveDispatchWorkerForProduct(
+  taskProductId: string,
+  now: Date
+): Promise<DigitalWorkerRuntimeConfig | undefined> {
+  const builtInWorker = resolveBuiltInWorkerForProduct(taskProductId, now);
+  if (builtInWorker) return builtInWorker;
+
+  if (!taskProductId.startsWith("product-dw-")) return undefined;
+
+  const digitalWorkerId = taskProductId.slice("product-".length);
+  const storedWorker = process.env.DATABASE_URL
+    ? await getDatabaseOwnerWorker(digitalWorkerId)
+    : await getStoredOwnerWorker(digitalWorkerId);
+  if (!storedWorker) return undefined;
+  return mapSubmittedWorkerToRuntime(storedWorker, now);
+}
+
+async function getDatabaseOwnerWorker(digitalWorkerId: string): Promise<SubmittedOwnerWorker | null> {
+  const rows = await getDispatchWorkerDb().select({
+    digitalWorkerId: digitalWorkers.digitalWorkerId,
+    ownerId: digitalWorkers.ownerId,
+    name: digitalWorkers.name,
+    serviceCategory: digitalWorkers.serviceCategory,
+    listingStatus: digitalWorkers.listingStatus,
+    verificationStatus: digitalWorkers.verificationStatus,
+    workingHours: digitalWorkers.workingHours,
+    capacity: digitalWorkers.capacity,
+    adapterConfig: digitalWorkers.adapterConfig,
+    createdAt: digitalWorkers.createdAt,
+    updatedAt: digitalWorkers.updatedAt
+  })
+    .from(digitalWorkers)
+    .where(eq(digitalWorkers.digitalWorkerId, digitalWorkerId))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    digitalWorkerId: String(row.digitalWorkerId),
+    ownerId: String(row.ownerId),
+    name: String(row.name),
+    serviceCategory: String(row.serviceCategory),
+    listingStatus: String(row.listingStatus),
+    verificationStatus: String(row.verificationStatus),
+    workingHours: normalizeRuntimeWorkingHours(row.workingHours),
+    capacity: normalizeRuntimeCapacity(row.capacity),
+    adapterConfig: isRuntimeRecord(row.adapterConfig) ? row.adapterConfig : {},
+    createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(String(row.createdAt ?? Date.now())),
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt : new Date(String(row.updatedAt ?? Date.now()))
+  };
+}
+
+function resolveBuiltInWorkerForProduct(
+  taskProductId: string,
+  now: Date
+): DigitalWorkerRuntimeConfig | undefined {
+  const matchingWorker = invitedWorkerPool.find((worker) => getWorkerTaskProductId(worker) === taskProductId);
+  if (matchingWorker) {
+    return explainWorkerDispatchEligibility(matchingWorker, now).eligible ? matchingWorker : undefined;
+  }
+
+  if (!getBuiltInTaskProductAmount(taskProductId)) return undefined;
+  return selectDispatchCandidate(invitedWorkerPool, now);
+}
+
+function getWorkerTaskProductId(worker: DigitalWorkerRuntimeConfig): string | undefined {
+  const adapterConfig = worker.adapter?.config as Record<string, unknown> | undefined;
+  const taskProductId = adapterConfig?.taskProductId;
+  return typeof taskProductId === "string" ? taskProductId : undefined;
+}
+
+function mapSubmittedWorkerToRuntime(
+  worker: SubmittedOwnerWorker,
+  now: Date
+): DigitalWorkerRuntimeConfig | undefined {
+  if (worker.listingStatus !== "listed" || worker.verificationStatus !== "passed") return undefined;
+
+  const adapterConfig = normalizeRuntimeAdapterConfig(worker.adapterConfig);
+  if (!adapterConfig) return undefined;
+  if (worker.adapterConfig.testStatus !== "passed") return undefined;
+
+  const runtimeWorker: DigitalWorkerRuntimeConfig = {
+    digitalWorkerId: worker.digitalWorkerId,
+    ownerId: worker.ownerId,
+    ownerAccess: {
+      source: "invited_owner",
+      status: "approved"
+    },
+    listingStatus: "listed",
+    workingHours: {
+      timezone: worker.workingHours.timezone,
+      weeklyWindows: worker.workingHours.weeklyWindows.map((window) => ({
+        weekday: normalizeWeekday(window.weekday),
+        startTime: window.startTime,
+        endTime: window.endTime
+      }))
+    },
+    capacity: worker.capacity,
+    endpoint: {
+      dispatchUrl: getRuntimeDispatchUrl(adapterConfig),
+      callbackAuth: normalizeRuntimeCallbackAuth(adapterConfig.auth),
+      timeoutSeconds: getNumberValue(worker.adapterConfig.timeoutSeconds, 30),
+      retryLimit: getNumberValue(worker.adapterConfig.retryLimit, 2)
+    },
+    adapter: {
+      provider: adapterConfig.provider,
+      version: String(worker.adapterConfig.protocolVersion ?? "2026-05-31"),
+      verificationStatus: "passed",
+      config: adapterConfig
+    },
+    healthStatus: "healthy",
+    availabilityStatus: "available",
+    currentConcurrentTasks: 0,
+    acceptedTasksToday: 0
   };
 
-  return prices[taskProductId] ?? 3900;
+  return explainWorkerDispatchEligibility(runtimeWorker, now).eligible ? runtimeWorker : undefined;
+}
+
+function normalizeRuntimeWorkingHours(value: unknown): SubmittedOwnerWorker["workingHours"] {
+  const workingHours = isRuntimeRecord(value) ? value : {};
+  const weeklyWindows = Array.isArray(workingHours.weeklyWindows)
+    ? workingHours.weeklyWindows
+      .filter(isRuntimeRecord)
+      .map((window) => ({
+        weekday: Number(window.weekday ?? 1),
+        startTime: String(window.startTime ?? "00:00"),
+        endTime: String(window.endTime ?? "23:59")
+      }))
+    : [];
+
+  return {
+    timezone: typeof workingHours.timezone === "string" ? workingHours.timezone : "Asia/Shanghai",
+    weeklyWindows: weeklyWindows.length > 0 ? weeklyWindows : [{ weekday: 1, startTime: "00:00", endTime: "23:59" }],
+    label: typeof workingHours.label === "string" ? workingHours.label : ""
+  };
+}
+
+function normalizeRuntimeCapacity(value: unknown): SubmittedOwnerWorker["capacity"] {
+  const capacity = isRuntimeRecord(value) ? value : {};
+  return {
+    maxConcurrentTasks: getNumberValue(capacity.maxConcurrentTasks, 1),
+    dailyTaskLimit: getNumberValue(capacity.dailyTaskLimit, 1)
+  };
+}
+
+function normalizeRuntimeAdapterConfig(input: Record<string, unknown>): AgentAdapterConfig | undefined {
+  const provider = normalizeRuntimeProvider(input.provider ?? input.adapterType);
+  const auth = normalizeRuntimeAdapterAuth(input.auth);
+
+  if (provider === "generic_http" || provider === "platform_http") {
+    const dispatchUrl = stringValue(input.dispatchUrl);
+    if (!dispatchUrl) return undefined;
+    return {
+      ...input,
+      provider,
+      dispatchUrl,
+      callbackMode: "platform_callback",
+      auth
+    };
+  }
+
+  if (provider === "webhook_n8n" || provider === "n8n_webhook") {
+    const productionWebhookUrl = stringValue(input.productionWebhookUrl);
+    if (!productionWebhookUrl) return undefined;
+    return {
+      ...input,
+      provider,
+      productionWebhookUrl,
+      testWebhookUrl: stringValue(input.testWebhookUrl) || undefined,
+      auth,
+      respondMode: input.respondMode === "immediate" ? "immediate" : "when_finished",
+      parameterMappings: normalizeRuntimeParameterMappings(input.parameterMappings)
+    };
+  }
+
+  return undefined;
+}
+
+function normalizeRuntimeProvider(value: unknown): AgentIntegrationProvider {
+  if (value === "platform_http" || value === "generic_http" || value === "webhook_n8n" || value === "n8n_webhook") {
+    return value;
+  }
+  return "generic_http";
+}
+
+function normalizeRuntimeAdapterAuth(value: unknown): AgentAdapterAuth {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { type: "platform_signature" };
+  const auth = value as Record<string, unknown>;
+  if (auth.type === "bearer_token" && typeof auth.secretRef === "string") return { type: "bearer_token", secretRef: auth.secretRef };
+  if (auth.type === "api_key" && typeof auth.headerName === "string" && typeof auth.secretRef === "string") {
+    return { type: "api_key", headerName: auth.headerName, secretRef: auth.secretRef };
+  }
+  if (auth.type === "basic" && typeof auth.secretRef === "string") return { type: "basic", secretRef: auth.secretRef };
+  if (auth.type === "none") return { type: "none" };
+  return {
+    type: "platform_signature",
+    ...(typeof auth.keyId === "string" ? { keyId: auth.keyId } : {})
+  };
+}
+
+function normalizeRuntimeCallbackAuth(value: AgentAdapterAuth): { type: "platform_signature" | "bearer_token"; keyId?: string } {
+  if (value.type === "bearer_token") return { type: "bearer_token" };
+  if (value.type === "platform_signature") {
+    return {
+      type: "platform_signature",
+      ...(value.keyId ? { keyId: value.keyId } : {})
+    };
+  }
+  return { type: "platform_signature" };
+}
+
+function normalizeRuntimeParameterMappings(value: unknown): Array<{ platformField: string; externalField: string; required?: boolean }> {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
+    .map((item) => ({
+      platformField: String(item.platformField ?? ""),
+      externalField: String(item.externalField ?? ""),
+      ...(item.required ? { required: true } : {})
+    }))
+    .filter((item) => item.platformField && item.externalField);
+}
+
+function getRuntimeDispatchUrl(config: AgentAdapterConfig): string {
+  if (config.provider === "webhook_n8n" || config.provider === "n8n_webhook") return config.productionWebhookUrl;
+  if (config.provider === "generic_http" || config.provider === "platform_http") return config.dispatchUrl;
+  return "";
+}
+
+function normalizeWeekday(value: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 {
+  return value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 ? value : 1;
+}
+
+function getNumberValue(value: unknown, fallback: number): number {
+  const numberValue = Number(value);
+  return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : fallback;
+}
+
+function stringValue(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function isRuntimeRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function getDispatchWorkerDb(): DispatchWorkerDb {
+  if (!dispatchWorkerDb) {
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL is required for dispatch worker lookup.");
+    }
+    dispatchWorkerDb = getSharedDrizzleDb<DispatchWorkerDb>();
+  }
+  return dispatchWorkerDb;
 }
 
 const invitedWorkerPool: DigitalWorkerRuntimeConfig[] = [

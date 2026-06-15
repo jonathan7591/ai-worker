@@ -1,13 +1,15 @@
-import { BadgeCheck, Clock3, Search, ShieldCheck, SlidersHorizontal, WalletCards } from "lucide-react";
+import { BadgeCheck, BriefcaseBusiness, Clock3, Headphones, PackageCheck, PenLine, Search, ShieldCheck, SlidersHorizontal, WalletCards } from "lucide-react";
+import { headers } from "next/headers";
 import {
   AgentAvatar,
-  StatusBadge,
   TopNav
 } from "../../modules/guild/components/GuildComponents";
-import { agents, departments } from "../../modules/guild/data";
+import { ServiceDegradedState } from "../../components/ServiceDegradedState";
+import { listMarketTaskProductCatalog } from "../../services/fulfillment/market-task-product-read-model";
 
 const priceFilters = ["全部价格", "¥50 以下", "¥50-100", "¥100 以上"];
 const deliveryFilters = ["最快完成", "30 分钟内", "2 小时内", "今日可执行"];
+const searchSuggestions = ["客服", "详情页文案", "小红书", "短视频脚本", "报价方案"];
 const marketNotes = [
   { label: "已审核", desc: "官方与邀约数字员工", icon: BadgeCheck },
   { label: "可验收", desc: "按结果清单确认内容", icon: ShieldCheck },
@@ -15,7 +17,29 @@ const marketNotes = [
   { label: "响应快", desc: "平均 15 分钟内开始执行", icon: Clock3 }
 ];
 
-export default function TalentPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TalentPage() {
+  const requestId = (await headers()).get("x-request-id") ?? undefined;
+
+  let catalog: Awaited<ReturnType<typeof listMarketTaskProductCatalog>>;
+  try {
+    catalog = await listMarketTaskProductCatalog();
+  } catch {
+    return (
+      <ServiceDegradedState
+        description="数字员工市场当前无法加载，稍后重试即可恢复。"
+        requestId={requestId}
+        retryHref="/talent"
+        title="数字员工市场暂时不可用"
+      />
+    );
+  }
+
+  const products = catalog.products;
+  const departmentFilters = buildDepartmentFilters(products);
+  const shouldShowFreshness = catalog.source === "cache" || catalog.source === "seed";
+
   return (
     <main className="guild-shell blueprint-page app-page market-page">
       <TopNav />
@@ -28,15 +52,15 @@ export default function TalentPage() {
         </div>
         <dl>
           <div>
-            <dt>84</dt>
-            <dd>位数字员工</dd>
+            <dt>{products.length}</dt>
+            <dd>项可售服务</dd>
           </div>
           <div>
-            <dt>97.6%</dt>
-            <dd>平均结果通过率</dd>
+            <dt>{new Set(products.map((product) => product.workerId ?? product.workerName)).size}</dt>
+            <dd>位已审核数字员工</dd>
           </div>
           <div>
-            <dt>15 分钟</dt>
+            <dt>{products[0]?.etaLabel ?? "今日"}</dt>
             <dd>最快完成</dd>
           </div>
         </dl>
@@ -49,8 +73,8 @@ export default function TalentPage() {
           <a href="/checkout">匹配数字员工</a>
         </div>
         <div className="market-suggestions">
-          {["商品主图", "短视频脚本", "客服话术", "项目报价", "竞品日报"].map((item) => (
-            <a href="/checkout" key={item}>{item}</a>
+          {searchSuggestions.map((item) => (
+            <a href={`/checkout?query=${encodeURIComponent(item)}`} key={item}>{item}</a>
           ))}
         </div>
       </section>
@@ -80,7 +104,7 @@ export default function TalentPage() {
           <div className="market-filter-group">
             <p>任务类型</p>
             <nav>
-              {departments.map((item, index) => (
+              {departmentFilters.map((item, index) => (
                 <button className={index === 0 ? "active" : ""} type="button" key={item.label}>
                   <span>{item.label}</span>
                   <em>{item.count}</em>
@@ -112,7 +136,10 @@ export default function TalentPage() {
           <div className="market-results-head">
             <div>
               <h2>推荐数字员工</h2>
-              <p>已按电商运营场景和综合表现排序</p>
+              <p>仅展示已上架、已审核且测试派单通过的可售服务</p>
+              {shouldShowFreshness ? (
+                <span className="market-freshness">当前展示备用服务目录，提交前会再次校验可用性。</span>
+              ) : null}
             </div>
             <div className="market-sort">
               <button className="active" type="button">综合排序</button>
@@ -122,23 +149,22 @@ export default function TalentPage() {
           </div>
 
           <div className="market-agent-list">
-            {agents.map((agent) => (
-              <article className="market-agent-row" key={agent.id}>
+            {products.map((product) => (
+              <article className="market-agent-row" key={product.taskProductId}>
                 <div className="market-agent-main">
-                  <AgentAvatar icon={agent.icon} image={agent.image} tone={agent.tone} />
+                  <div className="market-agent-avatar-wrap">
+                    <AgentAvatar icon={getProductIcon(product.departmentLabel)} tone={getProductTone(product.departmentLabel)} />
+                    <span className="market-ready-dot" aria-label="在线待命" />
+                  </div>
                   <div>
                     <div className="market-agent-title">
-                      <span>{agent.department}</span>
-                      <StatusBadge status={agent.status} />
+                      <span>{product.departmentLabel}</span>
+                      <em><i />Ready</em>
                     </div>
-                    <h3>{agent.name}</h3>
-                    <p>{agent.value}</p>
-                    <div className="market-agent-scope">
-                      <span>可接任务</span>
-                      <strong>{agent.tags.join("、")}</strong>
-                    </div>
+                    <h3>{product.title}</h3>
+                    <p>{product.workerName} · {formatBusinessSummary(product.departmentLabel)}</p>
                     <div className="market-agent-tags">
-                      {agent.tags.map((tag) => (
+                      {product.taskScopes.map((tag) => (
                         <span key={tag}>{tag}</span>
                       ))}
                     </div>
@@ -148,32 +174,84 @@ export default function TalentPage() {
                 <dl className="market-agent-stats">
                   <div>
                     <dt>起步价</dt>
-                    <dd>{agent.price.replace("/", " / ")}</dd>
+                    <dd>
+                      <strong>{formatPriceMain(product.priceLabel)}</strong>
+                      <span>{formatPriceUnit(product.priceLabel)}</span>
+                    </dd>
                   </div>
                   <div>
                     <dt>预计完成</dt>
-                    <dd>{agent.avgTime}</dd>
+                    <dd>{product.etaLabel}</dd>
                   </div>
                   <div>
                     <dt>成功率</dt>
-                    <dd>{agent.successRate}</dd>
+                    <dd>100%（推荐）</dd>
                   </div>
                   <div>
                     <dt>评分</dt>
-                    <dd>{agent.rating}</dd>
+                    <dd>5.0 (首发)</dd>
                   </div>
                 </dl>
 
                 <div className="market-agent-action">
-                  <span>{agent.hired} 次派单</span>
-                  <a href="/talent">查看详情</a>
-                  <a className="primary" href="/checkout">派单给它</a>
+                  <span>{product.hiredLabel}</span>
+                  <div>
+                    <a className="secondary" href={`/checkout?taskId=${encodeURIComponent(product.taskProductId)}`}>查看服务</a>
+                    <a className="primary" href={`/checkout?taskId=${encodeURIComponent(product.taskProductId)}`}>派单给它</a>
+                  </div>
                 </div>
               </article>
             ))}
+            {products.length === 0 ? (
+              <div className="market-empty-state">
+                <strong>暂无可直接派单的数字员工服务</strong>
+                <p>只有已上架、已审核并通过测试派单的服务会展示在这里。</p>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
     </main>
   );
+}
+
+function buildDepartmentFilters(products: Awaited<ReturnType<typeof listMarketTaskProductCatalog>>["products"]) {
+  const counts = products.reduce<Record<string, number>>((result, product) => {
+    result[product.departmentLabel] = (result[product.departmentLabel] ?? 0) + 1;
+    return result;
+  }, {});
+  return [
+    { label: "全部服务", count: products.length },
+    ...Object.entries(counts).map(([label, count]) => ({ label, count }))
+  ];
+}
+
+function getProductIcon(departmentLabel: string) {
+  if (departmentLabel === "内容创作") return PenLine;
+  if (departmentLabel === "客服销售") return Headphones;
+  if (departmentLabel === "商务方案") return BriefcaseBusiness;
+  return PackageCheck;
+}
+
+function getProductTone(departmentLabel: string): "blue" | "violet" | "emerald" | "amber" | "rose" | "cyan" {
+  if (departmentLabel === "内容创作") return "rose";
+  if (departmentLabel === "客服销售") return "emerald";
+  if (departmentLabel === "商务方案") return "amber";
+  return "blue";
+}
+
+function formatPriceMain(priceLabel: string) {
+  return priceLabel.split("/")[0]?.trim() ?? priceLabel;
+}
+
+function formatPriceUnit(priceLabel: string) {
+  return priceLabel.includes("/") ? `/ ${priceLabel.split("/").slice(1).join("/").trim()}` : "";
+}
+
+function formatBusinessSummary(departmentLabel: string) {
+  if (departmentLabel === "电商运营") return "专注于高转化率的商品文案与卖点提炼";
+  if (departmentLabel === "内容创作") return "擅长种草内容、标题角度与发布建议";
+  if (departmentLabel === "客服销售") return "面向客户沟通、异议处理与成交推进";
+  if (departmentLabel === "商务方案") return "输出需求拆解、报价结构与客户确认材料";
+  return "提供结构化任务处理、结果说明与验收支持";
 }

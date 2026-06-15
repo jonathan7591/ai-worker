@@ -42,10 +42,10 @@ const platformActions: Array<{
   { action: "quality_passed", label: "质检通过", description: "放行结果，订单进入雇主验收。", icon: BadgeCheck, tone: "secondary" },
   { action: "start_arbitration", label: "平台介入", description: "把退款或争议转入平台仲裁。", icon: ShieldAlert, tone: "secondary" },
   { action: "freeze_settlement", label: "冻结结算", description: "暂停拥有者结算，等待风险复核。", icon: Ban, tone: "secondary" },
-  { action: "approve_full_refund", label: "全额退款", description: "同意退还本期内测模拟托管金额。", icon: CheckCircle2, tone: "secondary" },
-  { action: "approve_partial_refund", label: "部分退款", description: "同意退还部分内测模拟托管金额。", icon: CheckCircle2, tone: "secondary", requiresDefaultPartialRefund: true },
+  { action: "approve_full_refund", label: "全额退款", description: "同意退还本期内测人工托管金额。", icon: CheckCircle2, tone: "secondary" },
+  { action: "approve_partial_refund", label: "部分退款", description: "同意退还部分内测人工托管金额。", icon: CheckCircle2, tone: "secondary", requiresDefaultPartialRefund: true },
   { action: "reject_refund", label: "驳回退款", description: "驳回雇主退款申请并保留记录。", icon: ShieldAlert, tone: "secondary" },
-  { action: "mark_settled", label: "标记结算", description: "确认模拟托管款进入结算完成状态。", icon: BadgeCheck, tone: "secondary" }
+  { action: "mark_settled", label: "标记结算", description: "确认托管款进入结算完成状态。", icon: BadgeCheck, tone: "secondary" }
 ];
 
 export function AdminOrderActions({ actionOptions, amountInCents, canDispatchOrder, nextAction, orderNo }: AdminOrderActionsProps) {
@@ -120,7 +120,7 @@ export function AdminOrderActions({ actionOptions, amountInCents, canDispatchOrd
     <section className="admin-order-detail-card admin-order-detail-actions">
       <span className="guild-kicker">平台操作</span>
       <h2>处理当前订单</h2>
-      <p>{nextAction}。第一期内测为模拟托管支付，操作结果会写入审计记录并影响模拟结算状态。</p>
+      <p>{nextAction}。第一期内测为人工托管确认，操作结果会写入审计记录并影响结算状态。</p>
       {recommendedAction ? (
         <div className="admin-order-detail-recommended-action">
           <span>当前建议</span>

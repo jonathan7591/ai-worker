@@ -52,25 +52,31 @@ async function main(): Promise<void> {
 
   const invalidCapacity = reduceOwnerWorkerAction(baseWorker(), {
     action: "update_capacity",
-    capacity: { maxConcurrentTasks: 10, dailyTaskLimit: 5 }
+    capacity: { tier: "unlimited" }
   });
   equal(invalidCapacity.ok, false);
 
+  const numericCapacity = reduceOwnerWorkerAction(baseWorker(), {
+    action: "update_capacity",
+    capacity: { maxConcurrentTasks: 3, dailyTaskLimit: 18 }
+  });
+  equal(numericCapacity.ok, false);
+
   const belowRunning = reduceOwnerWorkerAction(baseWorker(), {
     action: "update_capacity",
-    capacity: { maxConcurrentTasks: 1, dailyTaskLimit: 10 }
+    capacity: { tier: "low" }
   }, 2);
   equal(belowRunning.ok, false);
 
   const validCapacity = reduceOwnerWorkerAction(baseWorker(), {
     action: "update_capacity",
-    capacity: { maxConcurrentTasks: 3, dailyTaskLimit: 18, cooldownMinutes: 5 }
+    capacity: { tier: "high" }
   }, 2);
   equal(validCapacity.ok, true);
   if (validCapacity.ok) {
-    equal(validCapacity.worker.capacity.maxConcurrentTasks, 3);
-    equal(validCapacity.worker.capacity.dailyTaskLimit, 18);
-    equal(validCapacity.worker.capacity.cooldownMinutes, 5);
+    equal(validCapacity.worker.capacity.tier, "high");
+    equal(validCapacity.worker.capacity.maxConcurrentTasks, 5);
+    equal(validCapacity.worker.capacity.dailyTaskLimit, 30);
   }
 }
 

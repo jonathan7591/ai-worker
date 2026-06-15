@@ -86,6 +86,49 @@ async function main() {
 
   const wrongPasswordUser = await authenticateUserByCredential("buyer@example.com", "wrong-password", directory);
   assert.equal(wrongPasswordUser, null);
+
+  const failingDirectory = {
+    async getUserById() {
+      throw Object.assign(new Error("Failed query: select `password_hash` from `platform_users` where `user_id` = ? limit ?\nparams: user-employer-001,1"), {
+        code: "ECONNRESET",
+        cause: {
+          code: "PROTOCOL_CONNECTION_LOST",
+          errno: 2013,
+          sqlState: "HY000",
+          sqlMessage: "select `password_hash` from `platform_users`"
+        }
+      });
+    },
+    async getUserByLoginIdentifier() {
+      throw Object.assign(new Error("database connection lost"), {
+        code: "ECONNRESET"
+      });
+    },
+    async getOwnerByUserId() {
+      throw new Error("owner lookup failed");
+    }
+  };
+  const authDirectoryLogs: unknown[] = [];
+  const previousConsoleError = console.error;
+  try {
+    console.error = (...args: unknown[]) => {
+      authDirectoryLogs.push(args);
+    };
+    await assert.rejects(
+      () => getCurrentUserById("user-owner-invited-001", failingDirectory),
+      (error: unknown) => (error as { code?: string }).code === "AUTH_DIRECTORY_UNAVAILABLE"
+    );
+    await assert.rejects(
+      () => authenticateUserByCredential("buyer@example.com", "Demo@2026", failingDirectory),
+      (error: unknown) => (error as { code?: string }).code === "AUTH_DIRECTORY_UNAVAILABLE"
+    );
+  } finally {
+    console.error = previousConsoleError;
+  }
+  const serializedLogs = JSON.stringify(authDirectoryLogs);
+  assert.equal(serializedLogs.includes("select `"), false);
+  assert.equal(serializedLogs.includes("params:"), false);
+  assert.equal(serializedLogs.includes("password_hash"), false);
 }
 
 main().catch((error) => {

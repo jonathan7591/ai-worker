@@ -1,13 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { eq, or } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import {
   digitalWorkerOwners,
   platformUsers
 } from "../../db/schema";
 import { seedDigitalWorkerOwners, seedPlatformUsers } from "../../db/seed-data";
+import { getSharedDrizzleDb } from "../../db/mysql";
 import {
   getRegisteredOwnerByUserId,
   getRegisteredPlatformUserByLoginIdentifier,
@@ -97,12 +96,22 @@ export async function getCurrentUser(request?: Request, directory: UserDirectory
 }
 
 export async function getCurrentUserById(userId: string, directory: UserDirectory = getDefaultUserDirectory()): Promise<CurrentUser | null> {
-  const user = await directory.getUserById(userId);
+  const user = await readAuthDirectory(
+    "getUserById",
+    () => directory.getUserById(userId),
+    { userId }
+  );
   if (!user || user.status !== "active") return null;
   const role = normalizeRole(user.role);
   if (!role) return null;
 
-  const owner = role === "owner" ? await directory.getOwnerByUserId(user.userId) : null;
+  const owner = role === "owner"
+    ? await readAuthDirectory(
+      "getOwnerByUserId",
+      () => directory.getOwnerByUserId(user.userId),
+      { userId: user.userId }
+    )
+    : null;
   if (role === "owner" && owner?.approvalStatus !== "approved") return null;
 
   return {
@@ -123,7 +132,11 @@ export async function authenticateUserByCredential(
   const normalizedIdentifier = identifier?.trim();
   if (!normalizedIdentifier || !password) return null;
 
-  const user = await directory.getUserByLoginIdentifier(normalizedIdentifier);
+  const user = await readAuthDirectory(
+    "getUserByLoginIdentifier",
+    () => directory.getUserByLoginIdentifier(normalizedIdentifier),
+    { identifier: maskLoginIdentifier(normalizedIdentifier) }
+  );
   if (!user || !verifyPasswordHash(password, user.passwordHash)) return null;
   return getCurrentUserById(user.userId, directory);
 }
@@ -172,6 +185,73 @@ export function isPlatformRole(value: string): value is PlatformRole {
 
 function normalizeRole(role: string): PlatformRole | null {
   return isPlatformRole(role) ? role : null;
+}
+
+async function readAuthDirectory<T>(
+  operation: string,
+  read: () => Promise<T>,
+  context: Record<string, string>
+): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    logAuthDirectoryError(operation, error, context);
+    throw createAuthDirectoryUnavailableError(error);
+  }
+}
+
+function logAuthDirectoryError(operation: string, error: unknown, context: Record<string, string>): void {
+  console.error("[auth] user directory query failed", {
+    operation,
+    ...context,
+    ...getDatabaseErrorSummary(error)
+  });
+}
+
+function getDatabaseErrorSummary(error: unknown): Record<string, string> {
+  const record = isRecord(error) ? error : {};
+  const cause = isRecord(record.cause) ? record.cause : {};
+  return {
+    name: typeof record.name === "string" ? record.name : "Error",
+    message: typeof record.message === "string" ? sanitizeAuthDiagnosticValue(record.message) : "Unknown auth directory error",
+    ...(typeof record.code === "string" ? { code: sanitizeAuthDiagnosticValue(record.code) } : {}),
+    ...(typeof cause.code === "string" ? { causeCode: sanitizeAuthDiagnosticValue(cause.code) } : {}),
+    ...(typeof cause.errno === "number" ? { causeErrno: String(cause.errno) } : {}),
+    ...(typeof cause.sqlState === "string" ? { causeSqlState: sanitizeAuthDiagnosticValue(cause.sqlState) } : {}),
+    ...(typeof cause.sqlMessage === "string" ? { causeSqlMessage: sanitizeAuthDiagnosticValue(cause.sqlMessage) } : {})
+  };
+}
+
+function createAuthDirectoryUnavailableError(cause: unknown): Error & { code: string; status: number; cause: unknown } {
+  const error = new Error("Authentication directory is temporarily unavailable.") as Error & {
+    code: string;
+    status: number;
+    cause: unknown;
+  };
+  error.code = "AUTH_DIRECTORY_UNAVAILABLE";
+  error.status = 503;
+  error.cause = cause;
+  return error;
+}
+
+function sanitizeAuthDiagnosticValue(value: string): string {
+  return value
+    .replace(/mysql:\/\/[^\s'"]+/gi, "[redacted-mysql-url]")
+    .replace(/Failed query:[\s\S]*/gi, "Failed query: [redacted]")
+    .replace(/params:[^\n\r]*/gi, "params: [redacted]")
+    .replace(/\b(select|insert|update|delete|alter|create|drop)\b[\s\S]*/gi, "[redacted-sql]")
+    .replace(/password_hash/gi, "[redacted-field]")
+    .slice(0, 500);
+}
+
+function maskLoginIdentifier(identifier: string): string {
+  const [name, domain] = identifier.split("@");
+  if (domain) return `${name.slice(0, 2)}***@${domain}`;
+  return identifier.length > 4 ? `${identifier.slice(0, 3)}***${identifier.slice(-2)}` : "***";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
 function getDefaultUserDirectory(): UserDirectory {
@@ -282,8 +362,7 @@ function getAuthDb() {
     if (!process.env.DATABASE_URL) {
       throw new Error("DATABASE_URL is required for auth database access");
     }
-    const pool = mysql.createPool(process.env.DATABASE_URL);
-    authDb = drizzle(pool);
+    authDb = getSharedDrizzleDb();
   }
   return authDb;
 }

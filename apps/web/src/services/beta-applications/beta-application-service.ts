@@ -3,13 +3,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { desc, eq, or } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import {
   betaApplications,
   digitalWorkerOwners,
   platformUsers
 } from "../../db/schema";
+import { getSharedDrizzleDb } from "../../db/mysql";
 import { createPasswordHash } from "../auth/password";
 import { isProtectedRuntimeEnvironment } from "../readiness/production-gates";
 
@@ -538,8 +537,7 @@ function getBetaDb() {
     if (!process.env.DATABASE_URL) {
       throw new Error("DATABASE_URL is required for beta application database access");
     }
-    const pool = mysql.createPool(process.env.DATABASE_URL);
-    betaDb = drizzle(pool);
+    betaDb = getSharedDrizzleDb();
   }
   return betaDb;
 }

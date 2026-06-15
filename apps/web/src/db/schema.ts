@@ -70,6 +70,19 @@ export const betaApplications = mysqlTable("beta_applications", {
   index("beta_applications_owner_idx").on(table.ownerId)
 ]);
 
+export const idempotencyKeys = mysqlTable("idempotency_keys", {
+  scope: varchar("scope", { length: 64 }).notNull(),
+  idempotencyKey: varchar("idempotency_key", { length: 191 }).notNull(),
+  requestHash: varchar("request_hash", { length: 64 }).notNull(),
+  responseBody: json("response_body").notNull(),
+  statusCode: int("status_code").notNull(),
+  createdAt: datetime("created_at", { fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  expiresAt: datetime("expires_at", { fsp: 3 }).notNull()
+}, (table) => [
+  uniqueIndex("idempotency_keys_scope_key_uq").on(table.scope, table.idempotencyKey),
+  index("idempotency_keys_expires_at_idx").on(table.expiresAt)
+]);
+
 export const digitalWorkers = mysqlTable("digital_workers", {
   digitalWorkerId: varchar("digital_worker_id", { length: 64 }).primaryKey(),
   ownerId: varchar("owner_id", { length: 64 }).notNull(),
@@ -172,6 +185,7 @@ export const callbackReceipts = mysqlTable("callback_receipts", {
   orderId: varchar("order_id", { length: 64 }).notNull(),
   callbackId: varchar("callback_id", { length: 128 }).notNull(),
   payload: json("payload").$type<AgentCallbackPayload>().notNull(),
+  payloadHash: varchar("payload_hash", { length: 64 }),
   receivedAt: datetime("received_at", { fsp: 3 }).notNull(),
   status: varchar("status", { length: 32 }).notNull(),
   failureReason: text("failure_reason"),

@@ -1,12 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import {
   auditLogEntries,
   digitalWorkers,
   fulfillmentOrders
 } from "../../db/schema";
 import { seedDigitalWorkers, seedOrderSnapshots } from "../../db/seed-data";
+import { getSharedDrizzleDb } from "../../db/mysql";
 
 export type OwnerWorkerAction = "pause_accepting" | "resume_accepting" | "update_capacity";
 
@@ -18,6 +17,7 @@ export interface ApplyOwnerWorkerActionInput {
   reason?: string;
   pauseUntil?: string;
   capacity?: {
+    tier?: string;
     maxConcurrentTasks?: number;
     dailyTaskLimit?: number;
     cooldownMinutes?: number;
@@ -57,6 +57,7 @@ export interface OwnerWorkingHours {
 }
 
 export interface OwnerWorkerCapacity {
+  tier?: string;
   maxConcurrentTasks: number;
   dailyTaskLimit: number;
   cooldownMinutes?: number;
@@ -214,32 +215,26 @@ function normalizeCapacity(
   capacity: ApplyOwnerWorkerActionInput["capacity"],
   current: OwnerWorkerCapacity
 ): { ok: true; capacity: OwnerWorkerCapacity } | OwnerWorkerActionFailure {
-  const maxConcurrentTasks = Number(capacity?.maxConcurrentTasks ?? current.maxConcurrentTasks);
-  const dailyTaskLimit = Number(capacity?.dailyTaskLimit ?? current.dailyTaskLimit);
-  const cooldownMinutes = capacity?.cooldownMinutes === undefined ? current.cooldownMinutes : Number(capacity.cooldownMinutes);
-
-  if (!Number.isInteger(maxConcurrentTasks) || maxConcurrentTasks < 1 || maxConcurrentTasks > 50) {
-    return { ok: false, reason: "并发数必须是 1 到 50 的整数。" };
-  }
-  if (!Number.isInteger(dailyTaskLimit) || dailyTaskLimit < 1 || dailyTaskLimit > 500) {
-    return { ok: false, reason: "每日接单上限必须是 1 到 500 的整数。" };
-  }
-  if (dailyTaskLimit < maxConcurrentTasks) {
-    return { ok: false, reason: "每日接单上限不能小于并发数。" };
-  }
-  if (cooldownMinutes !== undefined && (!Number.isInteger(cooldownMinutes) || cooldownMinutes < 0 || cooldownMinutes > 1440)) {
-    return { ok: false, reason: "接单间隔必须是 0 到 1440 的整数。" };
-  }
+  const tier = typeof capacity?.tier === "string" && capacity.tier.trim() ? capacity.tier.trim() : "";
+  const tierConfig = capacityTierOptions[tier];
+  if (!tierConfig) return { ok: false, reason: "请选择平台支持的容量档位。" };
 
   return {
     ok: true,
     capacity: {
-      maxConcurrentTasks,
-      dailyTaskLimit,
-      ...(cooldownMinutes === undefined ? {} : { cooldownMinutes })
+      tier,
+      maxConcurrentTasks: tierConfig.maxConcurrentTasks,
+      dailyTaskLimit: tierConfig.dailyTaskLimit
     }
   };
 }
+
+const capacityTierOptions: Record<string, { maxConcurrentTasks: number; dailyTaskLimit: number }> = {
+  low: { maxConcurrentTasks: 1, dailyTaskLimit: 5 },
+  standard: { maxConcurrentTasks: 2, dailyTaskLimit: 10 },
+  high: { maxConcurrentTasks: 5, dailyTaskLimit: 30 },
+  enterprise: { maxConcurrentTasks: 10, dailyTaskLimit: 100 }
+};
 
 function normalizePauseUntil(value: string | undefined): string {
   if (value) {
@@ -331,8 +326,7 @@ function getOwnerWorkerActionDb(): any {
     if (!databaseUrl) {
       throw new Error("DATABASE_URL is required to apply owner worker actions.");
     }
-    const pool = mysql.createPool(databaseUrl);
-    ownerWorkerActionDb = drizzle(pool, { mode: "default" });
+    ownerWorkerActionDb = getSharedDrizzleDb(databaseUrl);
   }
   return ownerWorkerActionDb;
 }

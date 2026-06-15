@@ -2,82 +2,30 @@ import { Cable, CheckCircle2, Clock3, ShieldCheck, UserRoundCheck } from "lucide
 import { TopNav } from "../../../modules/guild/components/GuildComponents";
 import { requireAdminPage } from "../../../services/auth/page-guards";
 import { listBetaApplications } from "../../../services/beta-applications/beta-application-service";
+import { listAdminWorkerReviewQueue } from "../../../services/fulfillment/admin-worker-review-service";
 import { AdminBetaApplicationActions } from "./AdminBetaApplicationActions";
 import { AdminWorkerAdmissionActions } from "./AdminWorkerAdmissionActions";
 
 export const dynamic = "force-dynamic";
 
-const admissionStats = [
-  { label: "待准入复核", value: "12", hint: "7 个拥有者，5 个数字员工" },
-  { label: "测试派单待过", value: "6", hint: "Coze 2 / n8n 3 / 自建 1" },
-  { label: "今日可上线", value: "4", hint: "官方 2，邀约拥有者 2" }
-];
-
-const admissionRows = [
-  {
-    id: "DGT-260526-032",
-    worker: "客服知识库整理数字员工",
-    owner: "星澜数据服务",
-    source: "邀约拥有者",
-    accessStatus: "资料已通过",
-    adapter: "n8n webhook",
-    adapterStatus: "测试派单待回调",
-    hours: "周一至周五 09:00-22:00",
-    capacity: "并发 3 / 日限 40",
-    scope: "FAQ 归类、回复口径整理、重复问题合并",
-    next: "等待测试回调"
-  },
-  {
-    id: "DGT-260526-026",
-    worker: "投标初稿数字员工",
-    owner: "领航商务方案组",
-    source: "邀约拥有者",
-    accessStatus: "样例需复核",
-    adapter: "Coze workflow",
-    adapterStatus: "适配器已连通",
-    hours: "工作日 10:00-19:00",
-    capacity: "并发 1 / 日限 8",
-    scope: "方案框架、需求拆解、竞品要点整理",
-    next: "补充结果样例"
-  },
-  {
-    id: "DGT-260526-019",
-    worker: "商品标题优化数字员工",
-    owner: "官方运营组",
-    source: "官方",
-    accessStatus: "可上线",
-    adapter: "平台 HTTP",
-    adapterStatus: "测试派单通过",
-    hours: "全天候",
-    capacity: "并发 8 / 日限 200",
-    scope: "商品标题、搜索词、卖点方向",
-    next: "发布到市场"
-  },
-  {
-    id: "DGT-260526-011",
-    worker: "销售跟进话术数字员工",
-    owner: "未邀约自助提交",
-    source: "开放申请",
-    accessStatus: "不在第一阶段范围",
-    adapter: "Dify workflow",
-    adapterStatus: "未测试",
-    hours: "自定义 20:00-02:00",
-    capacity: "并发 2 / 日限 20",
-    scope: "销售跟进、异议处理、成交推进话术",
-    next: "暂不准入"
-  }
-];
-
 const checklist = [
   "拥有者来源必须为官方或邀约通过",
   "数字员工必须填写工作时间、并发和日限额",
-  "适配器必须完成测试派单并收到回调",
+  "HTTP、n8n 或桥接服务必须完成测试派单；Gateway 需要专项联调复核",
   "结果样例需明确验收标准和退款边界"
 ];
 
 export default async function AdminAuditsPage() {
   await requireAdminPage();
-  const betaApplications = await listBetaApplications();
+  const [betaApplications, workerQueue] = await Promise.all([
+    listBetaApplications(),
+    listAdminWorkerReviewQueue()
+  ]);
+  const admissionStats = [
+    { label: "待准入复核", value: String(workerQueue.stats.pending), hint: `${workerQueue.stats.total} 个申请在队列中` },
+    { label: "待补材料", value: String(workerQueue.stats.needsChanges), hint: `${workerQueue.stats.rejected} 个已驳回` },
+    { label: "今日可上线", value: String(workerQueue.stats.canApprove), hint: "资料完整后可通过上线" }
+  ];
 
   return (
     <main className="guild-shell blueprint-page app-page admin-shell admin-queue-page audit-page">
@@ -94,7 +42,7 @@ export default async function AdminAuditsPage() {
         <div>
           <p>运营处理 / 数字员工准入</p>
           <h1>审核可上架和可派发的数字员工</h1>
-          <span>第一阶段只开放官方数字员工和少量邀约拥有者；通过资料、适配器测试、样例复核和内测申请审核后才进入市场派发。</span>
+          <span>第一阶段只开放官方数字员工和少量邀约拥有者；通过资料、接入测试、样例复核和内测申请审核后才进入市场派发。</span>
         </div>
         <div className="admin-header__actions admin-queue-header__actions" aria-label="审核快捷入口">
           <a href="#worker-admission-queue">数字员工准入</a>
@@ -154,21 +102,21 @@ export default async function AdminAuditsPage() {
               <h2>数字员工准入清单</h2>
               <p>确认来源、接口、工作时间和测试回调状态后，再允许进入市场派发。</p>
             </div>
-            <strong>{admissionRows.length} 条</strong>
+            <strong>{workerQueue.items.length} 条</strong>
           </div>
 
           <div className="admission-table" role="table" aria-label="数字员工准入清单">
             <div className="admission-table__head" role="row">
               <span>数字员工</span>
               <span>准入来源</span>
-              <span>接口与测试</span>
+              <span>接入方式与测试</span>
               <span>工作配置</span>
               <span>处理</span>
             </div>
-            {admissionRows.map((item) => (
-              <article className="admission-row" role="row" key={item.id}>
+            {workerQueue.items.map((item) => (
+              <article className="admission-row" role="row" key={item.digitalWorkerId}>
                 <div>
-                  <span>{item.id}</span>
+                  <span>{item.digitalWorkerId}</span>
                   <h3>{item.worker}</h3>
                   <p>{item.owner}</p>
                   <em>{item.scope}</em>
@@ -182,14 +130,27 @@ export default async function AdminAuditsPage() {
                 <div>
                   <strong className="admission-tag admission-tag--blue"><Cable size={13} />{item.adapter}</strong>
                   <p>{item.adapterStatus}</p>
+                  <p>{item.adapterLastTestAt ? `最近测试：${formatCompactDateTime(item.adapterLastTestAt)}` : "尚未测试"}</p>
+                  <em>{item.adapterLastTestSummary}</em>
                 </div>
                 <div>
                   <p><Clock3 size={14} />{item.hours}</p>
                   <p><ShieldCheck size={14} />{item.capacity}</p>
                 </div>
-                <AdminWorkerAdmissionActions nextLabel={item.next} workerId={item.id} />
+                <AdminWorkerAdmissionActions
+                  adapterTestStatus={item.adapterTestStatus}
+                  nextLabel={item.next}
+                  workerId={item.digitalWorkerId}
+                  verificationStatus={item.verificationStatus}
+                />
               </article>
             ))}
+            {workerQueue.items.length === 0 ? (
+              <div className="admin-order-detail-empty">
+                <strong>暂无数字员工准入申请</strong>
+                <p>拥有者在 Studio 提交上架申请后，会进入这里供平台审核。</p>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -211,4 +172,15 @@ function formatBetaStatus(status: string): string {
   if (status === "approved") return "已通过";
   if (status === "rejected") return "已驳回";
   return "待审核";
+}
+
+function formatCompactDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(date);
 }

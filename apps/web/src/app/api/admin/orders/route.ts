@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { listAdminOrders } from "../../../../services/fulfillment/admin-order-read-model";
 import { getCurrentUser } from "../../../../services/auth/session-service";
 import { canUseAdmin } from "../../../../services/auth/rbac";
+import { withApiErrorBoundary } from "../../../../services/api/api-error";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(request: Request) {
+async function getHandler(request: Request) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
     return NextResponse.json({ ok: false, reason: "请先登录后继续" }, { status: 401 });
@@ -45,6 +46,8 @@ export async function GET(request: Request) {
     throw error;
   }
 }
+
+export const GET = withApiErrorBoundary(getHandler);
 
 function parsePageSize(value: string | null): number | undefined {
   if (value === null || value === "") return 20;

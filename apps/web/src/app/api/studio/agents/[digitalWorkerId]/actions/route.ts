@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "../../../../../../services/auth/session-service";
+import { withApiErrorBoundary } from "../../../../../../services/api/api-error";
 import {
   applyOwnerWorkerAction,
   type OwnerWorkerAction
@@ -14,9 +15,11 @@ const allowedActions = new Set<OwnerWorkerAction>([
   "update_capacity"
 ]);
 
-export async function POST(
+type RouteContext = { params: Promise<{ digitalWorkerId: string }> };
+
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ digitalWorkerId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -38,6 +41,7 @@ export async function POST(
     reason?: string;
     pauseUntil?: string;
     capacity?: {
+      tier?: string;
       maxConcurrentTasks?: number;
       dailyTaskLimit?: number;
       cooldownMinutes?: number;
@@ -77,3 +81,5 @@ export async function POST(
     }
   });
 }
+
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

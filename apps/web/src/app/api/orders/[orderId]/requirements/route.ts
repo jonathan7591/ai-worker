@@ -6,12 +6,15 @@ import {
   getDispatchOrderByKey,
   submitRequirementAndDispatch
 } from "../../../../../services/fulfillment/dispatch-orchestrator";
+import { withApiErrorBoundary } from "../../../../../services/api/api-error";
 
 export const runtime = "nodejs";
 
-export async function POST(
+type RouteContext = { params: Promise<{ orderId: string }> };
+
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ orderId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -64,3 +67,5 @@ function normalizeRequirementFields(fields: Record<string, unknown> | undefined)
       .filter(([, value]) => value.length > 0)
   );
 }
+
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

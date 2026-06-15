@@ -6,24 +6,27 @@ import {
 } from "lucide-react";
 import type * as React from "react";
 import { agents, heroOrbitAgents, navItems, type AgentProfile, type AgentStatus } from "../data";
+import { SidebarNav } from "./SidebarNav";
 import { TopNav } from "./TopNav";
 export { TopNav };
 
 export function AppShell({
   children,
+  className,
   description,
   meta,
       sidebar,
       title
 }: {
   children: React.ReactNode;
+  className?: string;
   description?: string;
   meta?: React.ReactNode;
   sidebar?: React.ReactNode;
   title?: string;
 }) {
   return (
-    <main className="guild-shell blueprint-page app-page">
+    <main className={["guild-shell blueprint-page app-page", className].filter(Boolean).join(" ")}>
       <TopNav />
       {title ? (
         <header className="guild-page-header">
@@ -43,16 +46,13 @@ export function AppShell({
   );
 }
 
-export function Sidebar({ items }: { items: string[] }) {
-  return (
-    <nav className="guild-side-menu">
-      {items.map((item, index) => (
-        <a className={index === 0 ? "active" : ""} href={`#${toAnchorId(item)}`} key={item}>
-          {item}
-        </a>
-      ))}
-    </nav>
-  );
+export type SidebarItem = string | {
+  href?: string;
+  label: string;
+};
+
+export function Sidebar({ items }: { items: SidebarItem[] }) {
+  return <SidebarNav items={items.map(normalizeSidebarItem)} />;
 }
 
 export function StatusBadge({ status }: { status: AgentStatus | string }) {
@@ -275,6 +275,20 @@ export function AgentStatusTable({ rows }: { rows: Array<{ name: string; status:
 
 function toAnchorId(label: string): string {
   return encodeURIComponent(label.trim().replace(/\s+/g, "-"));
+}
+
+function normalizeSidebarItem(item: SidebarItem): { href: string; label: string } {
+  if (typeof item === "string") {
+    return {
+      href: `#${toAnchorId(item)}`,
+      label: item
+    };
+  }
+
+  return {
+    href: item.href ?? `#${toAnchorId(item.label)}`,
+    label: item.label
+  };
 }
 
 export function CasePreview({ image, title }: { image?: string; title: string }) {

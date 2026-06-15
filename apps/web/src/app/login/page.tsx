@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export default function LoginPage() {
   return (
-    <AppShell>
+    <AppShell className="auth-app-page">
       <section className="auth-page-shell auth-page-shell--login">
         <aside className="auth-context-panel auth-context-panel--compact" aria-label="账号入口">
           <span className="guild-kicker">账号中心</span>

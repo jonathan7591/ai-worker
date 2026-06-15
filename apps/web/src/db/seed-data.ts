@@ -113,9 +113,12 @@ export const seedDigitalWorkers = [
     },
     adapterConfig: {
       provider: "platform_http",
+      protocolVersion: "2026-05-31",
       dispatchUrl: "https://official.example/agents/copywriter/dispatch",
       callbackMode: "platform_callback",
-      auth: { type: "platform_signature", keyId: "official-key" }
+      auth: { type: "platform_signature", keyId: "official-key" },
+      testStatus: "passed",
+      taskProductId: "product-detail-copy"
     }
   },
   {
@@ -129,9 +132,12 @@ export const seedDigitalWorkers = [
     capacity: { maxConcurrentTasks: 6, dailyTaskLimit: 50 },
     adapterConfig: {
       provider: "platform_http",
+      protocolVersion: "2026-05-31",
       dispatchUrl: "https://official.example/agents/sales/dispatch",
       callbackMode: "platform_callback",
-      auth: { type: "platform_signature", keyId: "official-key" }
+      auth: { type: "platform_signature", keyId: "official-key" },
+      testStatus: "passed",
+      taskProductId: "product-sales-script"
     }
   },
   {
@@ -145,9 +151,12 @@ export const seedDigitalWorkers = [
     capacity: { maxConcurrentTasks: 3, dailyTaskLimit: 20 },
     adapterConfig: {
       provider: "platform_http",
+      protocolVersion: "2026-05-31",
       dispatchUrl: "https://official.example/agents/proposal/dispatch",
       callbackMode: "platform_callback",
-      auth: { type: "platform_signature", keyId: "official-key" }
+      auth: { type: "platform_signature", keyId: "official-key" },
+      testStatus: "passed",
+      taskProductId: "product-proposal"
     }
   },
   {
@@ -161,14 +170,119 @@ export const seedDigitalWorkers = [
     capacity: { maxConcurrentTasks: 2, dailyTaskLimit: 12 },
     adapterConfig: {
       provider: "platform_http",
+      protocolVersion: "2026-05-31",
       dispatchUrl: "https://invited.example/agents/redbook/dispatch",
       callbackMode: "platform_callback",
-      auth: { type: "api_key", headerName: "x-api-key", secretRef: "invited-redbook-key" }
+      auth: { type: "api_key", headerName: "x-api-key", secretRef: "invited-redbook-key" },
+      testStatus: "passed",
+      taskProductId: "product-redbook-note"
+    }
+  },
+  {
+    digitalWorkerId: "dw-seed-pending-n8n-001",
+    ownerId: "official-owner",
+    name: "待测试 n8n 工作流数字员工",
+    serviceCategory: "customer_service",
+    listingStatus: "unlisted",
+    verificationStatus: "pending",
+    workingHours: { timezone: "Asia/Shanghai", weeklyWindows: [{ weekday: 1, startTime: "10:00", endTime: "18:00" }] },
+    capacity: { maxConcurrentTasks: 2, dailyTaskLimit: 10 },
+    adapterConfig: {
+      provider: "webhook_n8n",
+      protocolVersion: "2026-05-31",
+      productionWebhookUrl: "https://n8n.example/webhook/customer-service",
+      testWebhookUrl: "https://n8n.example/webhook-test/customer-service",
+      callbackMode: "platform_callback",
+      timeoutSeconds: 30,
+      retryLimit: 2,
+      basePriceCents: 9999,
+      deliveryFormat: "structured",
+      sampleDescription: "输出客服回复建议、风险提示和下一步跟进。",
+      taskScopes: ["私域咨询", "售后跟进"],
+      testStatus: "untested",
+      testRunId: null,
+      lastTestAt: null,
+      lastTestError: null,
+      status: "pending_platform_review",
+      auth: { type: "platform_signature", keyId: "seed-n8n-test" }
+    }
+  },
+  {
+    digitalWorkerId: "dw-seed-adapter-failed-001",
+    ownerId: "official-owner",
+    name: "接入失败 HTTP 数字员工",
+    serviceCategory: "sales_ops",
+    listingStatus: "unlisted",
+    verificationStatus: "needs_changes",
+    workingHours: { timezone: "Asia/Shanghai", weeklyWindows: [{ weekday: 1, startTime: "09:00", endTime: "19:00" }] },
+    capacity: { maxConcurrentTasks: 1, dailyTaskLimit: 6 },
+    adapterConfig: {
+      provider: "generic_http",
+      protocolVersion: "2026-05-31",
+      dispatchUrl: "https://agent.example/sales-ops/dispatch",
+      callbackMode: "platform_callback",
+      timeoutSeconds: 20,
+      retryLimit: 1,
+      basePriceCents: 12900,
+      deliveryFormat: "structured",
+      sampleDescription: "输出线索分层、跟进优先级和 CRM 备注。",
+      taskScopes: ["线索分层", "CRM 备注"],
+      testStatus: "failed",
+      testRunId: "test-seed-adapter-failed-001",
+      lastTestAt: "2026-05-26T08:10:00.000Z",
+      lastTestError: "HTTP 502: upstream workflow unavailable",
+      status: "adapter_failed",
+      auth: { type: "platform_signature", keyId: "seed-http-failed" }
+    }
+  },
+  {
+    digitalWorkerId: "dw-seed-listed-tested-001",
+    ownerId: "official-owner",
+    name: "已测试上线客服数字员工",
+    serviceCategory: "customer_service",
+    listingStatus: "listed",
+    verificationStatus: "passed",
+    workingHours: { timezone: "Asia/Shanghai", weeklyWindows: [{ weekday: 1, startTime: "00:00", endTime: "23:59" }] },
+    capacity: { maxConcurrentTasks: 5, dailyTaskLimit: 40 },
+    adapterConfig: {
+      provider: "generic_http",
+      protocolVersion: "2026-05-31",
+      dispatchUrl: "https://agent.example/customer-service/dispatch",
+      callbackMode: "platform_callback",
+      timeoutSeconds: 30,
+      retryLimit: 2,
+      basePriceCents: 9999,
+      deliveryFormat: "structured",
+      sampleDescription: "输出客服回复、风险提示和跟进标签。",
+      taskScopes: ["私域咨询", "售后跟进", "标签整理"],
+      testStatus: "passed",
+      testRunId: "test-seed-listed-tested-001",
+      lastTestAt: "2026-05-26T08:20:00.000Z",
+      lastTestError: null,
+      lastTestSummary: "测试派单已返回 accepted，并完成 callback token 校验。",
+      lastTestExternalRunId: "run-test-seed-listed-001",
+      taskProductId: "product-dw-seed-listed-tested-001",
+      status: "approved",
+      auth: { type: "platform_signature", keyId: "seed-http-listed" }
     }
   }
 ];
 
 export const seedTaskProducts = [
+  {
+    taskProductId: "product-detail-copy",
+    title: "商品详情页文案生成",
+    taskType: "ecommerce_copywriting",
+    basePriceCents: 3900,
+    listingStatus: "listed",
+    requirementSchema: {
+      fields: ["product", "tone", "sellingPoints"]
+    },
+    deliverySchema: {
+      format: "structured",
+      requiredFields: ["summary", "copy"]
+    }
+  },
   {
     taskProductId: "product-title",
     title: "商品标题优化",
@@ -209,6 +323,21 @@ export const seedTaskProducts = [
     listingStatus: "listed",
     requirementSchema: { fields: ["clientNeed", "budget", "deadline"] },
     deliverySchema: { format: "structured", requiredFields: ["summary", "proposal"] }
+  },
+  {
+    taskProductId: "product-dw-seed-listed-tested-001",
+    title: "已测试上线客服数字员工",
+    taskType: "customer_service",
+    basePriceCents: 9999,
+    listingStatus: "listed",
+    requirementSchema: {
+      fields: ["taskGoal", "resultRequirement", "referenceLink"],
+      taskScopes: ["私域咨询", "售后跟进", "标签整理"]
+    },
+    deliverySchema: {
+      format: "structured",
+      requiredFields: ["summary", "result"]
+    }
   }
 ];
 

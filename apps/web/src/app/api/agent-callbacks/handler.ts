@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { normalizeCallbackResult, verifyPlatformSignature, type AgentIntegrationProvider } from "@ai-worker-market/shared";
 import { getDefaultOrchestrator, type DispatchOrchestrator } from "../../../services/fulfillment/dispatch-orchestrator";
-import { resolvePlatformSignatureSecret } from "../../../services/readiness/production-gates";
+import { isProtectedRuntimeEnvironment, resolvePlatformSignatureSecret } from "../../../services/readiness/production-gates";
 
 export interface AgentCallbackRouteOptions {
   orchestrator?: DispatchOrchestrator;
@@ -12,14 +12,18 @@ export interface AgentCallbackRouteOptions {
 export async function handleAgentCallbackRequest(request: Request, options: AgentCallbackRouteOptions = {}) {
   const rawBody = await request.text();
   const headers = Object.fromEntries(request.headers.entries());
-  const signatureOk = await verifyPlatformSignature({
-    body: rawBody,
-    headers,
-    secretResolver: options.secretResolver ?? resolveSecret,
-    now: options.now
-  });
-  if (!signatureOk) {
-    return NextResponse.json({ ok: false, reason: "Invalid callback signature" }, { status: 401 });
+  if (hasPlatformSignatureHeaders(headers)) {
+    const signatureOk = await verifyCallbackSignature({
+      body: rawBody,
+      headers,
+      secretResolver: options.secretResolver ?? resolveSecret,
+      now: options.now
+    });
+    if (!signatureOk) {
+      return NextResponse.json({ ok: false, reason: "Invalid callback signature" }, { status: 401 });
+    }
+  } else if (isProtectedRuntimeEnvironment()) {
+    return NextResponse.json({ ok: false, reason: "Callback signature required" }, { status: 401 });
   }
 
   let body: unknown;
@@ -56,7 +60,9 @@ export async function handleAgentCallbackRequest(request: Request, options: Agen
   });
 
   if (!result.ok) {
-    return NextResponse.json(result, { status: 400 });
+    return NextResponse.json(result, {
+      status: result.category === "idempotency_conflict" ? 409 : 400
+    });
   }
 
   return NextResponse.json(result);
@@ -90,7 +96,9 @@ function isNonEmptyString(value: unknown): value is string {
 
 function getCallbackProvider(request: Request): AgentIntegrationProvider {
   const provider = request.headers.get("x-awm-provider");
-  if (!provider || provider === "platform_http") return "platform_http";
+  if (!provider || provider === "platform_http" || provider === "generic_http") return "platform_http";
+  if (provider === "webhook_n8n") return "n8n_webhook";
+  if (provider === "dify_app") return "dify_workflow";
   if (provider === "coze_workflow" || provider === "n8n_webhook" || provider === "dify_workflow" || provider === "custom_adapter") {
     return provider;
   }
@@ -99,4 +107,16 @@ function getCallbackProvider(request: Request): AgentIntegrationProvider {
 
 async function resolveSecret(secretRef: string): Promise<string> {
   return resolvePlatformSignatureSecret(secretRef);
+}
+
+async function verifyCallbackSignature(input: Parameters<typeof verifyPlatformSignature>[0]): Promise<boolean> {
+  try {
+    return await verifyPlatformSignature(input);
+  } catch {
+    return false;
+  }
+}
+
+function hasPlatformSignatureHeaders(headers: Record<string, string>): boolean {
+  return Boolean(headers["x-awm-signature"] || headers["x-awm-timestamp"]);
 }

@@ -10,6 +10,7 @@ export * from "./contracts/agent-adapter";
 export * from "./state-machines/order-state-machine";
 export * from "./services/dispatch-service";
 export * from "./services/adapter-service";
+export * from "./services/adapter-config-contract";
 export * from "./services/adapter-executor";
 export * from "./services/callback-service";
 export * from "./services/callback-normalizer";

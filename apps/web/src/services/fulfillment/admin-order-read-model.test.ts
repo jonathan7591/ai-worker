@@ -1,4 +1,9 @@
-import { listAdminOrders, listSeedAdminOrders, type AdminOrderReadDb } from "./admin-order-read-model";
+import {
+  adminRefundQueueOrderStatuses,
+  listAdminOrders,
+  listSeedAdminOrders,
+  type AdminOrderReadDb
+} from "./admin-order-read-model";
 import { decodeCursor } from "./cursor-pagination";
 
 function equal<T>(actual: T, expected: T): void {
@@ -70,6 +75,9 @@ async function main(): Promise<void> {
   equal(seedPage.items[0] && "taskTitle" in seedPage.items[0], true);
   equal(JSON.stringify(seedPage.items).includes("snapshot"), false);
   equal(JSON.stringify(seedPage.items).includes("dispatchPayload"), false);
+
+  const seedRefundQueue = listSeedAdminOrders({ orderStatuses: adminRefundQueueOrderStatuses, pageSize: 10 });
+  equal(seedRefundQueue.items.every((item) => item.orderStatus === "refund_requested" || item.orderStatus === "arbitration"), true);
 }
 
 function createRow(

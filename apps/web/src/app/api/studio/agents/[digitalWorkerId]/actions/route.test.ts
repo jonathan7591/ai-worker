@@ -24,9 +24,15 @@ async function main(): Promise<void> {
 
   const invalidCapacity = await POST(jsonRequest("dw-invited-redbook-001", "user-owner-invited-001", {
     action: "update_capacity",
-    capacity: { maxConcurrentTasks: 8, dailyTaskLimit: 2 }
+    capacity: { tier: "unlimited" }
   }), context("dw-invited-redbook-001"));
   assert.equal(invalidCapacity.status, 409);
+
+  const numericCapacity = await POST(jsonRequest("dw-invited-redbook-001", "user-owner-invited-001", {
+    action: "update_capacity",
+    capacity: { maxConcurrentTasks: 2, dailyTaskLimit: 18 }
+  }), context("dw-invited-redbook-001"));
+  assert.equal(numericCapacity.status, 409);
 
   const pause = await POST(jsonRequest("dw-invited-redbook-001", "user-owner-invited-001", {
     action: "pause_accepting",
@@ -39,11 +45,13 @@ async function main(): Promise<void> {
 
   const capacity = await POST(jsonRequest("dw-invited-redbook-001", "user-owner-invited-001", {
     action: "update_capacity",
-    capacity: { maxConcurrentTasks: 2, dailyTaskLimit: 18 }
+    capacity: { tier: "high" }
   }), context("dw-invited-redbook-001"));
   assert.equal(capacity.status, 200);
   const capacityPayload = await capacity.json() as any;
-  assert.equal(capacityPayload.worker.capacity.dailyTaskLimit, 18);
+  assert.equal(capacityPayload.worker.capacity.tier, "high");
+  assert.equal(capacityPayload.worker.capacity.maxConcurrentTasks, 5);
+  assert.equal(capacityPayload.worker.capacity.dailyTaskLimit, 30);
 
   const serialized = JSON.stringify(capacityPayload);
   assert.equal(serialized.includes("adapterConfig"), false);

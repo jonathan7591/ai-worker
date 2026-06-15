@@ -12,7 +12,9 @@ async function main(): Promise<void> {
     name: "星野个护旗舰店",
     contact: "ops@example.com",
     role: "employer",
-    scenario: "希望用数字员工整理商品详情页素材"
+    scenario: "希望用数字员工整理商品详情页素材",
+    password: "Secure@2026",
+    confirmPassword: "Secure@2026"
   });
 
   const unauthorized = await POST(jsonRequest("http://localhost/api/admin/beta-applications/x/actions", undefined, {

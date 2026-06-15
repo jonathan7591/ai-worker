@@ -5,10 +5,11 @@ import {
   getRequiredInternalJobToken,
   resolvePlatformSignatureSecret
 } from "../../../../../services/readiness/production-gates";
+import { withApiErrorBoundary } from "../../../../../services/api/api-error";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   const auth = request.headers.get("authorization");
   const expected = getRequiredInternalJobToken();
   if (expected && auth !== `Bearer ${expected}`) {
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true, ...result });
 }
+
+export const POST = withApiErrorBoundary(postHandler);
 
 async function resolveSecret(secretRef: string): Promise<string> {
   return resolvePlatformSignatureSecret(secretRef);

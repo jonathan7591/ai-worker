@@ -59,7 +59,7 @@ export default async function TaskCockpitPage({
         <div>
           <span>当前订单 · {currentOrder.orderNo}</span>
           <strong>{currentOrder.title}</strong>
-          <p>平台已记录需求、资料、第一期内测模拟托管支付和预计完成时间。你可以用订单号查看状态、结果内容和后续处理。</p>
+          <p>平台已记录需求、资料、第一期内测人工托管确认和预计完成时间。你可以用订单号查看状态、结果内容和后续处理。</p>
         </div>
         <div className="task-summary-actions">
           <a className="guild-primary" href={`/tasks/${currentOrder.orderNo}`}>查看订单详情</a>
@@ -140,7 +140,7 @@ export default async function TaskCockpitPage({
       </section>
 
       <section className="task-assurance-strip">
-        <span><ShieldCheck size={18} />内测模拟托管支付</span>
+        <span><ShieldCheck size={18} />内测人工托管</span>
         <span><CheckCircle2 size={18} />任务结果可验收</span>
         <span><MessageSquareText size={18} />异常可申请处理</span>
       </section>

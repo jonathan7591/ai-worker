@@ -51,6 +51,7 @@ export interface CallbackReceiptRecord {
   orderId: string;
   callbackId: string;
   payload: AgentCallbackPayload;
+  payloadHash?: string;
   receivedAt: string;
   status: CallbackReceiptStatus;
   failureReason?: string;
@@ -98,6 +99,7 @@ export interface DispatchRepository {
 
 export interface CallbackReceiptRepository {
   hasProcessed(orderId: string, callbackId: string): Promise<boolean>;
+  getReceipt(orderId: string, callbackId: string): Promise<CallbackReceiptRecord | null>;
   recordReceived(record: CallbackReceiptRecord): Promise<boolean>;
   markApplied(orderId: string, callbackId: string, appliedAt: string): Promise<void>;
   markRejected(orderId: string, callbackId: string, reason: string): Promise<void>;
@@ -222,6 +224,10 @@ export function createInMemoryFulfillmentRepositories(): FulfillmentRepositories
     callbacks: {
       async hasProcessed(orderId, callbackId) {
         return callbacks.has(getCallbackKey(orderId, callbackId));
+      },
+      async getReceipt(orderId, callbackId) {
+        const record = callbacks.get(getCallbackKey(orderId, callbackId));
+        return record ? clone(record) : null;
       },
       async recordReceived(record) {
         const key = getCallbackKey(record.orderId, record.callbackId);

@@ -5,13 +5,16 @@ import {
   updateBetaApplicationStatus,
   type BetaApplicationAction
 } from "../../../../../../services/beta-applications/beta-application-service";
+import { withApiErrorBoundary } from "../../../../../../services/api/api-error";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(
+type RouteContext = { params: Promise<{ applicationId: string }> };
+
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ applicationId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -45,3 +48,5 @@ export async function POST(
     }, { status: 404 });
   }
 }
+
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

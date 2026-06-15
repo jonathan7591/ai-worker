@@ -5,14 +5,15 @@
   "description": "AI 数字员工任务市场 V0.2 PC 用户端、作者端和后台",
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "pnpm --dir ../../packages/shared build && next build --webpack",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "smoke:launch": "node scripts/smoke-launch.mjs"
   },
   "dependencies": {
     "@ant-design/pro-components": "^2.8.10",

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createBetaApplication } from "../../../services/beta-applications/beta-application-service";
+import { withApiErrorBoundary } from "../../../services/api/api-error";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   const body = await request.json().catch(() => null) as {
     name?: string;
     contact?: string;
@@ -25,3 +26,5 @@ export async function POST(request: Request) {
     }, { status: 400 });
   }
 }
+
+export const POST = withApiErrorBoundary(postHandler);

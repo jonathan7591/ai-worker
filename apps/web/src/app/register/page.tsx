@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export default function RegisterPage() {
   return (
-    <AppShell>
+    <AppShell className="auth-app-page">
       <section className="auth-page-shell">
         <aside className="auth-context-panel auth-context-panel--compact" aria-label="注册入口">
           <span className="guild-kicker">创建账号</span>

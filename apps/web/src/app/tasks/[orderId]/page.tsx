@@ -67,7 +67,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ or
         <article>
           <span>数字员工</span>
           <strong>{order.workerLabel}</strong>
-          <p>平台匹配 · 第一期开通模拟托管 · 验收后结算</p>
+          <p>平台匹配 · 第一期开通人工托管 · 验收后结算</p>
         </article>
         <article>
           <span>预计完成</span>
@@ -259,22 +259,22 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ or
             <h2>{order.workerLabel}</h2>
             <p>平台匹配 · 结果通过质检后进入验收</p>
             <div className="order-detail-worker-stats">
-              <span>保障 <strong>模拟托管</strong></span>
+              <span>保障 <strong>人工托管</strong></span>
               <span>预计 <strong>{order.etaLabel}</strong></span>
             </div>
           </section>
 
           <section className="task-card order-detail-card order-detail-payment">
-            <h2><ShieldCheck size={19} />第一期内测模拟托管</h2>
+            <h2><ShieldCheck size={19} />第一期内测人工托管</h2>
             <div className="order-detail-payment-row">
               <span>订单金额</span>
               <strong>{order.amountLabel}</strong>
             </div>
             <div className="order-detail-payment-row">
-              <span>模拟托管状态</span>
+              <span>托管确认状态</span>
               <strong>{order.paymentLabel}</strong>
             </div>
-            <p><ReceiptText size={16} />第一期内测为模拟托管支付，不发生真实扣款；验收完成前不会进入模拟结算。</p>
+            <p><ReceiptText size={16} />第一期内测为人工托管确认，不发生真实扣款；验收完成前不会进入结算。</p>
           </section>
 
           <UserOrderActions
@@ -289,7 +289,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ or
           <section className="task-card order-detail-card order-detail-help">
             <h2><Clock3 size={18} />验收提醒</h2>
             <p>请在结果生成后及时处理订单。逾期未操作时，平台会按订单规则继续处理。</p>
-            <span><CreditCard size={16} />模拟托管款项不会在验收前结算</span>
+            <span><CreditCard size={16} />托管款项不会在验收前结算</span>
             <span><FileCheck2 size={16} />修改和退款申请需说明原因</span>
           </section>
         </aside>

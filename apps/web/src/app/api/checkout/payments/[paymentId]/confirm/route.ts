@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { getDispatchOrderByKey, markEscrowPaymentFailed, markEscrowPaymentSucceeded } from "../../../../../../services/fulfillment/dispatch-orchestrator";
 import { getCurrentUser } from "../../../../../../services/auth/session-service";
 import { canReadUserOrder } from "../../../../../../services/auth/rbac";
+import { withApiErrorBoundary } from "../../../../../../services/api/api-error";
 
 export const runtime = "nodejs";
 
-export async function POST(
+type RouteContext = { params: Promise<{ paymentId: string }> };
+
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ paymentId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -30,7 +33,7 @@ export async function POST(
     : await markEscrowPaymentSucceeded({
       orderId: order.orderId,
       paymentId,
-      providerTradeNo: `mock-paid-${order.orderNo}`
+      providerTradeNo: `escrow-confirmed-${order.orderNo}`
     });
 
   if (!result.ok) {
@@ -49,7 +52,10 @@ export async function POST(
     payment: result.payment ? {
       paymentId: result.payment.paymentId,
       status: result.payment.status,
+      providerTradeNo: result.payment.providerTradeNo,
       paidAt: result.payment.paidAt
     } : undefined
   });
 }
+
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

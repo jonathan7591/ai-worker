@@ -15,6 +15,34 @@
       "when": 1779779230127,
       "tag": "0001_left_moondragon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1780198177237,
+      "tag": "0002_platform_user_password_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1780317600000,
+      "tag": "0003_idempotency_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1780366200000,
+      "tag": "0004_dispatch_outbox_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1780401600000,
+      "tag": "0005_callback_receipt_hash",
+      "breakpoints": true
     }
   ]
 }

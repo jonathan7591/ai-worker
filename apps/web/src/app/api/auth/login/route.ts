@@ -5,10 +5,11 @@ import {
   createSessionToken,
   getAuthCookieOptions
 } from "../../../../services/auth/session-service";
+import { withApiErrorBoundary } from "../../../../services/api/api-error";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   const body = await request.json().catch(() => null) as { identifier?: string; password?: string } | null;
   const identifier = body?.identifier?.trim();
   const password = body?.password;
@@ -25,3 +26,5 @@ export async function POST(request: Request) {
   response.cookies.set(authCookieName, createSessionToken(user.userId), getAuthCookieOptions());
   return response;
 }
+
+export const POST = withApiErrorBoundary(postHandler);

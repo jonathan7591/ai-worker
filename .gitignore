@@ -2,6 +2,12 @@
 node_modules
 .pnpm-store
 
+# local secrets
+.env
+.env.*
+!.env.example
+!apps/**/.env.example
+
 # build outputs
 .next
 dist

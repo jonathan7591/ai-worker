@@ -1,0 +1,133 @@
+@page {
+  size: A4;
+  margin: 18mm 17mm 18mm 17mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #172033;
+  background: #ffffff;
+  font-family: "Hiragino Sans GB", "STHeiti", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.62;
+}
+
+h1,
+h2,
+h3 {
+  color: #0b1f3a;
+  line-height: 1.25;
+  page-break-after: avoid;
+}
+
+h1 {
+  margin: 0 0 4mm;
+  font-size: 22pt;
+  letter-spacing: 0;
+}
+
+h1 + h1 {
+  margin-top: 0;
+  color: #1f5fbf;
+  font-size: 18pt;
+  font-weight: 700;
+}
+
+h2 {
+  margin-top: 9mm;
+  padding-top: 2mm;
+  border-top: 1px solid #d9e2ef;
+  font-size: 15pt;
+}
+
+h3 {
+  margin-top: 6mm;
+  font-size: 12pt;
+}
+
+p {
+  margin: 0 0 3.2mm;
+}
+
+blockquote {
+  margin: 4mm 0;
+  padding: 3mm 4mm;
+  color: #243754;
+  background: #f4f7fb;
+  border-left: 3px solid #2f6fdd;
+}
+
+ul,
+ol {
+  margin: 2mm 0 4mm 6mm;
+  padding-left: 5mm;
+}
+
+li {
+  margin-bottom: 1.4mm;
+}
+
+table {
+  width: 100%;
+  margin: 4mm 0 5mm;
+  border-collapse: collapse;
+  page-break-inside: avoid;
+  font-size: 9.4pt;
+}
+
+th,
+td {
+  padding: 2.2mm 2.4mm;
+  border: 1px solid #d9e2ef;
+  vertical-align: top;
+}
+
+th {
+  color: #0b1f3a;
+  background: #edf3fb;
+  font-weight: 700;
+}
+
+code {
+  padding: 0.2mm 0.8mm;
+  border-radius: 3px;
+  background: #f0f4f8;
+  font-family: Menlo, Monaco, Consolas, monospace;
+  font-size: 9pt;
+}
+
+pre {
+  margin: 4mm 0;
+  padding: 3mm;
+  overflow: hidden;
+  border: 1px solid #d9e2ef;
+  border-radius: 4px;
+  background: #f7f9fc;
+  white-space: pre-wrap;
+  font-size: 8.6pt;
+  line-height: 1.35;
+}
+
+strong {
+  color: #0b1f3a;
+}
+
+hr {
+  margin: 6mm 0;
+  border: 0;
+  border-top: 1px solid #d9e2ef;
+}
+
+a {
+  color: #1f5fbf;
+  text-decoration: none;
+}
+
+body > p:first-of-type,
+body > blockquote:first-of-type {
+  color: #42526b;
+}

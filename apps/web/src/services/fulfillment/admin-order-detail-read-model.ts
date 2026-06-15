@@ -1,6 +1,4 @@
 import { and, desc, eq, or } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import type {
   AgentCallbackPayload,
   AttachmentRef,
@@ -40,6 +38,7 @@ import {
   seedSettlementRecords,
   seedTaskProducts
 } from "../../db/seed-data";
+import { getSharedDrizzleDb } from "../../db/mysql";
 import type { AdminOrderListItem } from "./admin-order-read-model";
 
 export interface AdminOrderDetailView extends AdminOrderListItem {
@@ -81,7 +80,7 @@ export interface AdminRevisionView {
 
 export interface AdminDispatchView {
   workOrderId: string;
-  externalRunId: string;
+  externalRunLabel: string;
   digitalWorkerId: string;
   ownerId: string;
   deadlineAt: string;
@@ -322,8 +321,7 @@ function getAdminOrderDetailDb(): AdminOrderDetailDb {
     if (!databaseUrl) {
       throw new Error("DATABASE_URL is required to read admin order detail.");
     }
-    const pool = mysql.createPool(databaseUrl);
-    adminOrderDetailDb = drizzle(pool, { mode: "default" }) as unknown as AdminOrderDetailDb;
+    adminOrderDetailDb = getSharedDrizzleDb<AdminOrderDetailDb>(databaseUrl);
   }
 
   return adminOrderDetailDb;
@@ -397,7 +395,7 @@ function mapDispatch(row: Record<string, unknown>): AdminDispatchView {
   const payload = row.dispatchPayload as { deliverySchema?: { instructions?: string } } | undefined;
   return {
     workOrderId: String(row.workOrderId),
-    externalRunId: String(row.externalRunId),
+    externalRunLabel: maskIdentifier(maybeString(row.externalRunId)),
     digitalWorkerId: String(row.digitalWorkerId),
     ownerId: String(row.ownerId),
     deadlineAt: toIso(row.deadlineAt),
@@ -412,7 +410,7 @@ function mapCallback(row: Record<string, unknown>): AdminCallbackView {
   const payload = row.payload as AgentCallbackPayload | undefined;
   return {
     callbackId: String(row.callbackId),
-    status: String(row.status),
+    status: payload?.status ?? String(row.status),
     receivedAt: toIso(row.receivedAt),
     appliedAt: maybeIso(row.appliedAt),
     failureReason: maybeString(row.failureReason) ?? payload?.failureReason ?? payload?.needsMoreMaterialMessage,
@@ -588,6 +586,11 @@ function getWaitTimeLabel(createdAt: string): string {
 function maskTradeNo(value: string | undefined): string | undefined {
   if (!value) return undefined;
   return value.length <= 4 ? value : `****${value.slice(-4)}`;
+}
+
+function maskIdentifier(value: string | undefined): string {
+  if (!value) return "未返回";
+  return value.length <= 6 ? "已记录" : `****${value.slice(-6)}`;
 }
 
 function formatBytes(bytes: number): string {

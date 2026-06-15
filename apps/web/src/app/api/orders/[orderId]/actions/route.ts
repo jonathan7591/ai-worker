@@ -20,13 +20,16 @@ import {
   canPerformAdminOrderAction,
   canUseAdmin
 } from "../../../../../services/auth/rbac";
+import { withApiErrorBoundary } from "../../../../../services/api/api-error";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(
+type RouteContext = { params: Promise<{ orderId: string }> };
+
+async function postHandler(
   request: Request,
-  context: { params: Promise<{ orderId: string }> }
+  context: RouteContext
 ) {
   const currentUser = await getCurrentUser(request);
   if (!currentUser) {
@@ -163,3 +166,5 @@ export async function POST(
     }
   });
 }
+
+export const POST = withApiErrorBoundary<RouteContext>(postHandler);

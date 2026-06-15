@@ -55,6 +55,18 @@ async function main(): Promise<void> {
   assert.equal(deliveryPayload.order.deliveryCount, 1);
   assert.equal(JSON.stringify(deliveryPayload).includes("taskToken"), false);
   assert.equal(JSON.stringify(deliveryPayload).includes("externalRunId"), false);
+
+  const refundResponse = await POST(jsonRequest("ORD-260526-0995", "user-owner-official", {
+    action: "respond_refund",
+    message: "交付范围已有记录，可补充修改版协商处理。"
+  }), context("ORD-260526-0995"));
+  assert.equal(refundResponse.status, 200);
+  const refundPayload = await refundResponse.json() as any;
+  assert.equal(refundPayload.ok, true);
+  assert.equal(refundPayload.order.refundStatus, "owner_responding");
+  assert.equal(refundPayload.order.settlementStatus, "blocked");
+  assert.equal(refundPayload.order.refundCaseCount, 1);
+  assert.equal(JSON.stringify(refundPayload).includes("taskToken"), false);
 }
 
 function context(orderId: string) {

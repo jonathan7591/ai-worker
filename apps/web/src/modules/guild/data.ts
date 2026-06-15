@@ -39,7 +39,6 @@ export const navItems = [
   { label: "数字员工市场", href: "/talent" },
   { label: "结果样例", href: "/#delivery" },
   { label: "保障规则", href: "/#assurance" },
-  { label: "企业需求", href: "/ops" },
   { label: "发布数字员工", href: "/studio" }
 ];
 
@@ -358,7 +357,16 @@ export const opsTodos = [
 
 export const guildSidebar = {
   tasks: ["任务中心", "我的任务", "进行中", "已完成", "失败/退款", "结果记录", "消息中心"],
-  studio: ["概览", "我的数字员工", "派单记录", "数据分析", "收入中心", "评价管理", "消息中心", "设置中心"],
+  studio: [
+    { label: "概览", href: "/studio" },
+    { label: "我的数字员工", href: "/studio/agents" },
+    { label: "派单记录", href: "/studio/orders" },
+    { label: "数据分析", href: "/studio/analytics" },
+    { label: "收入中心", href: "/studio/income" },
+    { label: "评价管理", href: "/studio/reviews" },
+    { label: "消息中心", href: "/studio/messages" },
+    { label: "设置中心", href: "/studio/settings" }
+  ],
   ops: ["概览", "数字员工管理", "订单管理", "内容审核", "退款仲裁", "财务管理", "数据中心", "风控中心", "系统设置"]
 };
 

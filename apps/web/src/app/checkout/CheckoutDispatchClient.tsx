@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { MarketTaskProduct } from "../../services/fulfillment/market-task-product-read-model";
 
 type CheckoutState = "idle" | "creating_order" | "awaiting_payment" | "paying" | "awaiting_requirement" | "submitting_requirement" | "processing" | "error";
 
@@ -36,7 +37,7 @@ type CheckoutOrderResponse =
   | { ok: false; reason: string };
 
 type PaymentConfirmResponse =
-  | { ok: true; order: CheckoutOrderView; payment?: { paymentId: string; status: string; paidAt?: string } }
+  | { ok: true; order: CheckoutOrderView; payment?: { paymentId: string; status: string; providerTradeNo?: string; paidAt?: string } }
   | { ok: false; reason: string };
 
 type RequirementResponse =
@@ -67,86 +68,35 @@ interface CheckoutTaskOption {
 
 const materialTypes = ["商品链接", "参考图片", "竞品资料", "品牌语气"];
 
-const taskOptions: CheckoutTaskOption[] = [
-  {
-    taskProductId: "product-detail-copy",
-    taskType: "商品详情页文案生成",
-    worker: "电商运营数字员工",
-    eta: "30 分钟内",
-    amountInCents: 3900,
-    resultSummary: "卖点结构、标题建议、详情页段落",
-    deliverables: ["卖点结构", "详情页分段文案", "标题优化建议", "主图短句方向"],
-    requirementChecks: ["商品基础信息", "目标人群", "核心卖点", "参考风格", "禁用表达"],
-    defaultDraft: {
-      taskProductId: "product-detail-copy",
-      taskType: "商品详情页文案生成",
-      goal: "为一款便携式筋膜枪生成电商详情页文案，突出轻量、低噪音、长续航和送礼场景，语气专业但不夸张。",
-      format: "结构化详情页文案",
-      tone: "专业可信",
-      referenceLink: "https://store.example.com/product/massage-gun",
-      resultRequirement: "请按详情页模块输出：首屏标题、3 个核心卖点、使用场景、参数说明、购买理由。避免医疗功效承诺，不要使用夸张绝对化用语。"
-    }
-  },
-  {
-    taskProductId: "product-title",
-    taskType: "商品标题优化",
-    worker: "电商运营数字员工",
-    eta: "15 分钟内",
-    amountInCents: 3900,
-    resultSummary: "标题方案、关键词拆解、使用建议",
-    deliverables: ["5 组标题方案", "关键词拆解", "标题使用建议", "风险表达提醒"],
-    requirementChecks: ["商品名称与规格", "核心卖点", "目标人群", "平台类目", "禁用词"],
-    defaultDraft: {
-      taskProductId: "product-title",
-      taskType: "商品标题优化",
-      goal: "为一款可折叠收纳箱优化电商商品标题，面向宿舍、租房和家庭整理场景，突出省空间、承重和易拿取。",
-      format: "标题 + 卖点短句",
-      tone: "专业可信",
-      referenceLink: "https://store.example.com/product/storage-box",
-      resultRequirement: "请输出 5 组标题方案，每组说明关键词组合、适合投放场景和需要避开的夸张表达。"
-    }
-  },
-  {
-    taskProductId: "product-proposal",
-    taskType: "项目报价方案",
-    worker: "商务方案数字员工",
-    eta: "4 小时内",
-    amountInCents: 19900,
-    resultSummary: "报价结构、服务范围、交付周期",
-    deliverables: ["报价结构", "服务范围", "交付周期", "客户确认要点"],
-    requirementChecks: ["客户背景", "需求描述", "交付边界", "预算范围", "期望周期"],
-    defaultDraft: {
-      taskProductId: "product-proposal",
-      taskType: "项目报价方案",
-      goal: "为一个会员小程序项目整理初步报价方案，客户希望包含会员注册、积分、优惠券和后台数据看板。",
-      format: "可复制到店铺后台的完整段落",
-      tone: "专业可信",
-      referenceLink: "https://example.com/project-brief",
-      resultRequirement: "请输出报价分项、服务范围、交付周期、前提假设和需要客户确认的问题，报价仅作为方案参考。"
-    }
-  }
-];
-
 export function CheckoutDispatchClient({
   assuranceItems,
-  initialTaskProductId
+  initialTaskProductId,
+  products,
+  unavailableTaskId
 }: {
   assuranceItems: string[];
   initialTaskProductId?: string;
+  products: MarketTaskProduct[];
+  unavailableTaskId?: string;
 }) {
   const router = useRouter();
-  const initialTask = findTaskOption(initialTaskProductId);
+  const taskOptions = products.map(mapProductToTaskOption);
+  const initialTask = findTaskOption(taskOptions, initialTaskProductId);
   const [draft, setDraft] = useState<CheckoutRequirementDraft>(initialTask.defaultDraft);
-  const [state, setState] = useState<CheckoutState>("idle");
+  const [state, setState] = useState<CheckoutState>(taskOptions.length > 0 ? "idle" : "error");
   const [order, setOrder] = useState<CheckoutOrderView | null>(null);
   const [payment, setPayment] = useState<PaymentView | null>(null);
-  const [error, setError] = useState("");
-  const selectedTask = findTaskOption(draft.taskProductId);
+  const [error, setError] = useState(unavailableTaskId
+    ? "该数字员工服务暂未上架或测试派单未通过，请从市场选择其他可售服务。"
+    : taskOptions.length === 0
+      ? "暂无可下单的数字员工服务。"
+      : "");
+  const selectedTask = findTaskOption(taskOptions, draft.taskProductId);
   const canEditTask = !order;
 
   function updateDraft(field: keyof CheckoutRequirementDraft, value: string) {
     if (field === "taskProductId") {
-      const nextTask = findTaskOption(value);
+      const nextTask = findTaskOption(taskOptions, value);
       setDraft(nextTask.defaultDraft);
       setError("");
       return;
@@ -156,6 +106,12 @@ export function CheckoutDispatchClient({
   }
 
   async function createOrder() {
+    if (taskOptions.length === 0) {
+      setState("error");
+      setError("暂无可下单的数字员工服务。");
+      return;
+    }
+
     setState("creating_order");
     setError("");
 
@@ -192,11 +148,11 @@ export function CheckoutDispatchClient({
       setOrder(payload.order);
       setState(payload.order.paymentStatus === "paid" ? "awaiting_requirement" : "awaiting_payment");
       if (payload.order.paymentStatus !== "paid") {
-        setError("本次模拟托管未完成，请检查信息后重试。");
+        setError("本次托管确认未完成，请检查信息后重试。");
       }
     } catch (caught) {
       setState("error");
-      setError(caught instanceof Error ? caught.message : "模拟托管支付没有完成，请稍后重试");
+      setError(caught instanceof Error ? caught.message : "托管确认没有完成，请稍后重试");
     }
   }
 
@@ -402,7 +358,7 @@ export function CheckoutDispatchClient({
           </span>
         </div>
         <strong>{formatCny(order?.amountInCents ?? selectedTask.amountInCents)}</strong>
-        <small>第一期内测模拟托管金额，不发生真实扣款</small>
+        <small>第一期内测人工托管确认，支付凭证由平台线下核对</small>
         <dl>
           <div>
             <dt>服务</dt>
@@ -428,18 +384,18 @@ export function CheckoutDispatchClient({
         </div>
 
         {error ? <span className="checkout-error-text">{error}</span> : null}
-        {state === "awaiting_requirement" ? <span>模拟托管支付已完成，请确认左侧需求内容后提交。</span> : null}
+        {state === "awaiting_requirement" ? <span>托管确认已完成，请确认左侧需求内容后提交。</span> : null}
         {state === "processing" ? <span>需求已提交，平台正在安排处理。</span> : null}
 
         {primaryAction === "create_order" ? (
-          <button disabled={state === "creating_order"} type="button" onClick={createOrder}>
+          <button disabled={state === "creating_order" || taskOptions.length === 0} type="button" onClick={createOrder}>
             {state === "creating_order" ? "正在创建订单..." : "创建订单"}
           </button>
         ) : null}
 
         {primaryAction === "pay" ? (
           <button disabled={state === "paying"} type="button" onClick={() => confirmPayment("success")}>
-            {state === "paying" ? "正在确认模拟托管..." : "完成模拟托管支付"}
+            {state === "paying" ? "正在确认托管..." : "完成托管确认"}
           </button>
         ) : null}
 
@@ -454,7 +410,7 @@ export function CheckoutDispatchClient({
             <a className="guild-secondary" href={`/tasks/${order.orderNo}`}>查看订单</a>
             {order.paymentStatus !== "paid" ? (
               <button className="guild-secondary" disabled={state === "paying"} onClick={() => confirmPayment("failed")} type="button">
-                模拟托管失败
+                托管确认失败
               </button>
             ) : null}
           </div>
@@ -470,11 +426,11 @@ export function CheckoutDispatchClient({
         </ol>
 
         <div className="checkout-trust">
-          <span><WalletCards size={17} />模拟托管</span>
+          <span><WalletCards size={17} />人工托管</span>
           <span><Clock3 size={17} />超时处理</span>
           <span><FileText size={17} />结果验收</span>
         </div>
-        <p className="pay-card__note">订单创建后先完成第一期内测模拟托管支付；不会发生真实扣款。模拟托管完成后提交需求，平台再安排数字员工处理。</p>
+        <p className="pay-card__note">订单创建后先完成第一期内测人工托管确认；平台核对托管凭证后提交需求，再安排数字员工处理。</p>
       </aside>
     </>
   );
@@ -482,12 +438,12 @@ export function CheckoutDispatchClient({
 
 function getStatusText(state: CheckoutState, order: CheckoutOrderView | null): string {
   if (state === "creating_order") return "正在创建订单";
-  if (state === "awaiting_payment") return "订单已创建，等待模拟托管支付";
-  if (state === "paying") return "正在确认模拟托管支付";
-  if (state === "awaiting_requirement") return "模拟托管支付已完成";
+  if (state === "awaiting_payment") return "订单已创建，等待托管确认";
+  if (state === "paying") return "正在确认托管";
+  if (state === "awaiting_requirement") return "托管确认已完成";
   if (state === "submitting_requirement") return "正在提交任务需求";
   if (state === "processing") return "需求已提交，平台正在安排处理";
-  if (state === "error") return order?.paymentStatus === "paid" ? "请继续提交需求" : "本次没有完成模拟托管";
+  if (state === "error") return order?.paymentStatus === "paid" ? "请继续提交需求" : "本次没有完成托管确认";
   return "待创建订单";
 }
 
@@ -503,15 +459,37 @@ function buildTimeline(state: CheckoutState): Array<{ label: string; state: "don
     : state === "awaiting_payment" || state === "paying" || state === "error" ? 1
       : state === "awaiting_requirement" || state === "submitting_requirement" ? 2
         : 3;
-  return ["创建订单", "模拟托管", "提交需求", "开始处理"].map((label, itemIndex) => ({
+  return ["创建订单", "托管确认", "提交需求", "开始处理"].map((label, itemIndex) => ({
     label,
     state: itemIndex < index ? "done" : itemIndex === index ? "current" : "pending"
   }));
 }
 
-function findTaskOption(taskProductId: string | undefined): CheckoutTaskOption {
+function mapProductToTaskOption(product: MarketTaskProduct): CheckoutTaskOption {
+  return {
+    taskProductId: product.taskProductId,
+    taskType: product.title,
+    worker: product.workerName,
+    eta: product.etaLabel,
+    amountInCents: product.amountInCents,
+    resultSummary: product.resultSummary,
+    deliverables: product.deliverables,
+    requirementChecks: product.requirementChecks,
+    defaultDraft: {
+      taskProductId: product.taskProductId,
+      taskType: product.title,
+      goal: `请说明这次「${product.title}」要完成的业务目标、使用场景和必须保留的信息。`,
+      format: product.deliverables[0] ?? "结构化结果",
+      tone: "专业可信",
+      referenceLink: "",
+      resultRequirement: `请按约定输出${product.deliverables.join("、")}，并标明可验收的结果摘要。`
+    }
+  };
+}
+
+function findTaskOption(taskOptions: CheckoutTaskOption[], taskProductId: string | undefined): CheckoutTaskOption {
   const normalizedTaskProductId = normalizeTaskProductId(taskProductId);
-  return taskOptions.find((option) => option.taskProductId === normalizedTaskProductId) ?? taskOptions[0]!;
+  return taskOptions.find((option) => option.taskProductId === normalizedTaskProductId) ?? taskOptions[0] ?? emptyTaskOption;
 }
 
 function normalizeTaskProductId(taskProductId: string | undefined): string | undefined {
@@ -521,6 +499,26 @@ function normalizeTaskProductId(taskProductId: string | undefined): string | und
 
   return taskProductId ? taskProductAliases[taskProductId] ?? taskProductId : undefined;
 }
+
+const emptyTaskOption: CheckoutTaskOption = {
+  taskProductId: "",
+  taskType: "暂无可售服务",
+  worker: "等待服务上架",
+  eta: "待确认",
+  amountInCents: 0,
+  resultSummary: "请返回数字员工市场选择已上架服务",
+  deliverables: ["等待服务上架"],
+  requirementChecks: ["等待服务上架"],
+  defaultDraft: {
+    taskProductId: "",
+    taskType: "暂无可售服务",
+    goal: "",
+    format: "结构化结果",
+    tone: "专业可信",
+    referenceLink: "",
+    resultRequirement: ""
+  }
+};
 
 function formatCny(amountInCents: number): string {
   return `¥${Math.round(amountInCents / 100).toLocaleString("zh-CN")}`;

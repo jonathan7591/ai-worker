@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, or } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-import mysql from "mysql2/promise";
 import {
   calculateSettlementAmount,
   transitionOrderSnapshot,
@@ -16,6 +14,7 @@ import {
   settlementRecords
 } from "../../db/schema";
 import { seedOrderSnapshots } from "../../db/seed-data";
+import { getSharedDrizzleDb } from "../../db/mysql";
 
 export type AdminOrderAction =
   | "dispatch"
@@ -601,8 +600,7 @@ function getAdminActionDb(): any {
     if (!databaseUrl) {
       throw new Error("DATABASE_URL is required to apply admin order actions.");
     }
-    const pool = mysql.createPool(databaseUrl);
-    adminActionDb = drizzle(pool, { mode: "default" });
+    adminActionDb = getSharedDrizzleDb(databaseUrl);
   }
 
   return adminActionDb;

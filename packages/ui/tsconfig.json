@@ -6,7 +6,9 @@
     "emitDeclarationOnly": false,
     "noEmit": false,
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    "jsx": "react-jsx"
   },
-  "include": ["src"]
+  "include": ["src/index.ts", "src/tokens.ts", "src/tokens/**/*.ts"],
+  "exclude": ["src/react/**", "src/**/*.test.ts", "scripts/**"]
 }

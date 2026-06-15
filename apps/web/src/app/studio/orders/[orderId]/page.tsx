@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  AlertTriangle,
   CheckCircle2,
   Clock3,
   FileArchive,
@@ -30,6 +31,12 @@ export default async function StudioOrderPage({ params }: { params: Promise<{ or
   if (!order) {
     notFound();
   }
+
+  const latestRevision = order.revisionRequests[0];
+  const latestRefund = order.refundCases[0];
+  const isRevisionOrder = order.orderStatus === "revision_requested";
+  const canSubmitDelivery = ["assigned", "in_progress", "revision_requested"].includes(order.orderStatus);
+  const canRespondRefund = ["requested", "under_review", "owner_responding", "platform_arbitrating"].includes(order.refundStatus);
 
   return (
     <AppShell
@@ -116,12 +123,66 @@ export default async function StudioOrderPage({ params }: { params: Promise<{ or
               ))}
             </div>
           </section>
+
+          {latestRevision ? (
+            <section className="owner-panel owner-exception-card owner-exception-card--revision">
+              <div className="section-head section-head--compact">
+                <div>
+                  <h2><AlertTriangle size={18} />修改要求</h2>
+                  <p>雇主提交了返修意见，请按意见重新交付后进入平台质检。</p>
+                </div>
+                <span className="guild-status">{formatStatus(latestRevision.status)}</span>
+              </div>
+              <p>{latestRevision.reason}</p>
+              <small>{formatDateTime(latestRevision.requestedAt)}</small>
+            </section>
+          ) : null}
+
+          {latestRefund ? (
+            <section className="owner-panel owner-exception-card owner-exception-card--refund">
+              <div className="section-head section-head--compact">
+                <div>
+                  <h2><AlertTriangle size={18} />退款申请</h2>
+                  <p>结算已临时冻结，请提交说明供平台处理。</p>
+                </div>
+                <span className="guild-status">{formatStatus(latestRefund.status)}</span>
+              </div>
+              <div className="owner-refund-summary">
+                <article>
+                  <span>申请金额</span>
+                  <strong>{formatCny(latestRefund.requestedAmountInCents)}</strong>
+                </article>
+                <article>
+                  <span>申请原因</span>
+                  <strong>{latestRefund.reason}</strong>
+                </article>
+              </div>
+              {latestRefund.evidence.length > 0 ? (
+                <div className="owner-material-list">
+                  {latestRefund.evidence.map((file) => (
+                    <article key={file.id}>
+                      <FileArchive size={20} />
+                      <div>
+                        <strong>{file.name}</strong>
+                        <p>{file.sizeLabel ?? "退款证据"}</p>
+                      </div>
+                      <span>退款证据</span>
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
         </main>
 
         <aside className="owner-order-side">
           <OwnerOrderActions
+            canRespondRefund={canRespondRefund}
+            canSubmitDelivery={canSubmitDelivery}
+            deliveryActionLabel={isRevisionOrder ? "重新提交交付" : "提交交付结果"}
             hasDeliveries={order.deliveries.length > 0 || order.callbacks.length > 0}
             latestMaterialRequest={order.materialRequests[0]}
+            refundCase={latestRefund}
             orderKey={order.orderNo}
           />
 
@@ -222,12 +283,15 @@ function formatStatus(status: string): string {
     applied: "已记录",
     blocked: "已冻结",
     failed: "异常",
+    in_progress: "处理中",
     none: "无售后",
     not_required: "无需质检",
     not_settleable: "暂不可结算",
+    owner_responding: "已提交说明",
     passed: "已通过",
     pending: "待处理",
     requested: "处理中",
+    redelivered: "已重新交付",
     settleable: "可结算"
   };
   return labels[status] ?? status;

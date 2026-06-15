@@ -1,12 +1,48 @@
-<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="160" height="160" rx="80" fill="#EEF6FF"/>
-  <circle cx="80" cy="78" r="58" fill="#D7E7FB"/>
-  <path d="M39 126c7-24 23-36 41-36s34 12 41 36H39Z" fill="#FFFFFF"/>
-  <path d="M50 127c4-21 16-32 30-32s26 11 30 32H50Z" fill="#1F3E68"/>
-  <path d="M70 94h20l-10 15-10-15Z" fill="#FFFFFF"/>
-  <path d="M48 76c0-27 17-45 42-45 21 0 34 16 34 41-12-8-28-14-49-16-8 6-17 12-27 20Z" fill="#24384F"/>
-  <path d="M48 83c0-25 14-43 34-43s34 18 34 43c0 26-14 46-34 46S48 109 48 83Z" fill="#F2C7AE"/>
-  <path d="M76 83c0 3-2 5-5 5s-5-2-5-5 2-5 5-5 5 2 5 5ZM101 83c0 3-2 5-5 5s-5-2-5-5 2-5 5-5 5 2 5 5Z" fill="#172033"/>
-  <path d="M75 106c6 5 14 5 20 0" stroke="#A75A50" stroke-width="4" stroke-linecap="round"/>
-  <path d="M57 61c15-2 29-6 40-16" stroke="#314D6D" stroke-width="8" stroke-linecap="round"/>
+<svg width="320" height="320" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bizBg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(94 58) rotate(57) scale(258)">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".42" stop-color="#FFF2E4"/>
+      <stop offset="1" stop-color="#FFD2A3"/>
+    </radialGradient>
+    <linearGradient id="bizSkin" x1="112" y1="84" x2="205" y2="208" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE4CE"/>
+      <stop offset=".6" stop-color="#F1B489"/>
+      <stop offset="1" stop-color="#D28B6B"/>
+    </linearGradient>
+    <linearGradient id="bizSuit" x1="87" y1="208" x2="244" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#07111F"/>
+      <stop offset=".55" stop-color="#2C3748"/>
+      <stop offset="1" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="bizTie" x1="151" y1="212" x2="183" y2="286" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9A3D"/>
+      <stop offset="1" stop-color="#D95400"/>
+    </linearGradient>
+    <filter id="bizShadow" x="30" y="36" width="264" height="290" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#7C2D12" flood-opacity=".2"/>
+    </filter>
+  </defs>
+  <rect width="320" height="320" rx="86" fill="url(#bizBg)"/>
+  <path d="M45 234c58 31 162 37 232-8 22-14 26-50 7-74-25-31-73-20-103-3-38 21-72-5-103 12-26 15-41 49-33 73Z" fill="#FFE2C1" opacity=".78"/>
+  <g filter="url(#bizShadow)">
+    <path d="M72 292c9-54 45-86 91-86 50 0 84 32 92 86H72Z" fill="#FFFFFF"/>
+    <path d="M86 292c8-46 38-75 77-75 42 0 72 29 78 75H86Z" fill="url(#bizSuit)"/>
+    <path d="M137 213h51l-25 38-26-38Z" fill="#FFFFFF"/>
+    <path d="M156 238h18l11 54h-40l11-54Z" fill="url(#bizTie)"/>
+    <path d="M109 148c0-46 28-77 68-77 39 0 66 31 66 77 0 48-27 82-67 82s-67-34-67-82Z" fill="url(#bizSkin)"/>
+    <path d="M96 145c5-51 39-82 83-82 42 0 70 30 72 79-33-8-66-24-98-45-15 21-34 37-57 48Z" fill="#101827"/>
+    <path d="M106 154c-17 2-27 18-21 34 5 14 17 18 29 11" fill="#EFB48D"/>
+    <path d="M237 154c17 2 27 18 21 34-5 14-17 18-29 11" fill="#EFB48D"/>
+    <path d="M138 151c0 7-5 12-12 12s-12-5-12-12 5-12 12-12 12 5 12 12ZM216 151c0 7-5 12-12 12s-12-5-12-12 5-12 12-12 12 5 12 12Z" fill="#172033"/>
+    <path d="M146 193c14 10 32 10 47 0" stroke="#A75A50" stroke-width="8" stroke-linecap="round"/>
+    <path d="M125 137h39M191 137h39M164 149h27" stroke="#2D3748" stroke-width="8" stroke-linecap="round"/>
+    <rect x="112" y="130" width="50" height="33" rx="16" stroke="#2D3748" stroke-width="8"/>
+    <rect x="191" y="130" width="50" height="33" rx="16" stroke="#2D3748" stroke-width="8"/>
+    <path d="M104 112c23-35 60-47 103-35 25 7 42 23 49 47-37-5-70-19-101-42-15 15-31 25-51 30Z" fill="#050B16"/>
+    <rect x="221" y="205" width="48" height="34" rx="10" fill="#FFFFFF" opacity=".9"/>
+    <path d="M233 220h24" stroke="#FF7A1A" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <circle cx="261" cy="260" r="24" fill="#FFFFFF"/>
+  <circle cx="261" cy="260" r="15" fill="#10B981"/>
 </svg>

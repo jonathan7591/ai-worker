@@ -87,6 +87,56 @@ function main(): void {
   if (!missingField.ok) {
     assert.equal(missingField.error.category, "missing_required_field");
   }
+
+  const emptyCompleted = normalizeCallbackResult("platform_http", {
+    platformWorkOrderId: "wo-007",
+    status: "completed"
+  });
+  assert.equal(emptyCompleted.ok, false);
+  if (!emptyCompleted.ok) {
+    assert.equal(emptyCompleted.error.category, "missing_required_field");
+    assert.equal(emptyCompleted.error.reason, "Missing completed delivery");
+  }
+
+  const emptyFailed = normalizeCallbackResult("platform_http", {
+    platformWorkOrderId: "wo-008",
+    status: "failed"
+  });
+  assert.equal(emptyFailed.ok, false);
+  if (!emptyFailed.ok) {
+    assert.equal(emptyFailed.error.category, "missing_required_field");
+    assert.equal(emptyFailed.error.reason, "Missing failureReason");
+  }
+
+  const emptyMaterialRequest = normalizeCallbackResult("platform_http", {
+    platformWorkOrderId: "wo-009",
+    status: "needs_more_material"
+  });
+  assert.equal(emptyMaterialRequest.ok, false);
+  if (!emptyMaterialRequest.ok) {
+    assert.equal(emptyMaterialRequest.error.category, "missing_required_field");
+    assert.equal(emptyMaterialRequest.error.reason, "Missing needsMoreMaterialMessage");
+  }
+
+  const secretBearingError = normalizeCallbackResult("webhook_n8n", {
+    platformWorkOrderId: "wo-010",
+    status: "mystery",
+    taskToken: "plain-task-token",
+    nested: {
+      apiKey: "plain-api-key",
+      secretRef: "secret:n8n"
+    },
+    authorization: "Bearer plain-token",
+    signature: "raw-signature"
+  });
+  assert.equal(secretBearingError.ok, false);
+  if (!secretBearingError.ok) {
+    assert.equal(secretBearingError.error.raw?.includes("plain-task-token"), false);
+    assert.equal(secretBearingError.error.raw?.includes("plain-api-key"), false);
+    assert.equal(secretBearingError.error.raw?.includes("Bearer plain-token"), false);
+    assert.equal(secretBearingError.error.raw?.includes("raw-signature"), false);
+    assert.equal(secretBearingError.error.raw?.includes("secret:n8n"), true);
+  }
 }
 
 main();

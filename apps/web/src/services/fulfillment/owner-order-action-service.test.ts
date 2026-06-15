@@ -99,6 +99,62 @@ async function main(): Promise<void> {
   if (!emptyDelivery.ok) {
     assert.equal(emptyDelivery.reason, "请填写交付结果。");
   }
+
+  const revisionOrder = makeOrder();
+  revisionOrder.orderId = "order-owner-revision-001";
+  revisionOrder.orderNo = "ORD-OWNER-REVISION-001";
+  revisionOrder.orderStatus = "revision_requested";
+  revisionOrder.workOrderStatus = "revision_in_progress";
+  revisionOrder.revisionRequests = [{
+    id: "revision-001",
+    requestedAt: "2026-05-28T10:00:00.000Z",
+    reason: "请补充更明确的商品卖点。",
+    status: "pending"
+  }];
+  await repositories.orders.create(revisionOrder);
+
+  const redelivery = await applyOwnerOrderAction({
+    ownerId: "owner-test",
+    orderKey: revisionOrder.orderNo,
+    actorUserId: "owner-user-test",
+    action: "submit_delivery",
+    message: "返修交付：已补充商品卖点和标题方向。"
+  }, repositories);
+  assert.equal(redelivery.ok, true);
+  if (redelivery.ok) {
+    assert.equal(redelivery.order.orderStatus, "delivered_to_platform");
+    assert.equal(redelivery.order.deliveries.at(-1)?.isRevisionDelivery, true);
+    assert.equal(redelivery.order.revisionRequests[0]?.status, "redelivered");
+  }
+
+  const refundOrder = makeOrder();
+  refundOrder.orderId = "order-owner-refund-001";
+  refundOrder.orderNo = "ORD-OWNER-REFUND-001";
+  refundOrder.orderStatus = "refund_requested";
+  refundOrder.refundStatus = "requested";
+  refundOrder.settlementStatus = "blocked";
+  refundOrder.refundCases = [{
+    id: "refund-001",
+    requestedAt: "2026-05-28T10:30:00.000Z",
+    reason: "交付结果未覆盖需求。",
+    requestedAmountInCents: 3900,
+    status: "requested"
+  }];
+  await repositories.orders.create(refundOrder);
+
+  const refundResponse = await applyOwnerOrderAction({
+    ownerId: "owner-test",
+    orderKey: refundOrder.orderNo,
+    actorUserId: "owner-user-test",
+    action: "respond_refund",
+    message: "已按需求交付，可提供修改版作为补充。"
+  }, repositories);
+  assert.equal(refundResponse.ok, true);
+  if (refundResponse.ok) {
+    assert.equal(refundResponse.order.refundStatus, "owner_responding");
+    assert.equal(refundResponse.order.settlementStatus, "blocked");
+    assert.equal(refundResponse.order.auditLogs.at(-1)?.reason, "Owner 退款说明：已按需求交付，可提供修改版作为补充。");
+  }
 }
 
 function makeOrder(): OrderLifecycleSnapshot {
