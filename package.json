@@ -1,13 +1,15 @@
 {
   "name": "ai-digital-worker-market",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "AI 数字员工任务市场",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "dev": "node server.js",
+    "dev": "pnpm --dir apps/web dev",
+    "dev:web": "pnpm --dir apps/web dev",
     "dev:v0.1": "node server.js",
-    "start": "node server.js",
+    "start": "pnpm --dir apps/web start",
+    "build": "pnpm --dir apps/web build",
     "check:v0.1": "node --check app/app.js && node --check server.js",
     "check": "npm run check:v0.1"
   },

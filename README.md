@@ -1,4 +1,41 @@
-# AI 数字员工任务市场
+# AI 数字员工任务市场 V0.2
+
+当前 GitHub 仓库发布的是 **V0.2 Web 真实内测演示版**。主应用位于 `apps/web`，版本为 `@ai-worker-market/web@0.2.0`，用于演示 PC 用户端、数字员工拥有者端、平台后台和任务交易闭环骨架。
+
+根目录保留了 V0.1 内部演示版的 `app/`、`server.js` 和相关脚本，仅作为历史兼容入口，不是当前在线演示主版本。
+
+## 在线部署
+
+推荐使用 Vercel 部署：
+
+- Framework Preset: `Next.js`
+- Root Directory: `apps/web`
+- Install Command: `pnpm install`
+- Build Command: `pnpm build`
+- Node.js: `20.x`
+
+生产/预览环境需要配置：
+
+```env
+DATABASE_URL=mysql://user:password@host:3306/database
+FULFILLMENT_REPOSITORY=mysql
+AUTH_SESSION_SECRET=replace-with-long-random-secret
+INTERNAL_JOB_TOKEN=replace-with-long-random-token
+PLATFORM_SIGNATURE_SECRET=replace-with-long-random-secret
+```
+
+## 本地运行 V0.2
+
+```bash
+pnpm install
+pnpm --dir apps/web dev
+```
+
+访问：
+
+```text
+http://localhost:3000
+```
 
 ## 项目定位
 
@@ -8,16 +45,14 @@
 
 ## 当前阶段
 
-项目当前处于 MVP 规划与实施准备阶段。
+项目当前处于 V0.2 真实内测演示和封闭演练准备阶段。
 
 当前目标：
 
-- 明确商业模式
-- 明确产品定位
-- 明确 MVP 范围
-- 明确技术路线
-- 明确研发节奏
-- 明确测试与上线运营计划
+- 通过 PC Web 演示雇主、数字员工拥有者和平台运营端主路径
+- 跑通订单、托管确认、需求提交、派单、回调、质检、售后和结算的服务端骨架
+- 收敛 V0.1 mock/seed/fallback 遗留
+- 准备 Vercel + MySQL 的在线演示环境
 
 ## 文档阅读顺序
 
@@ -158,12 +193,12 @@
 
 供正式工程启动前修订 P0 阻塞项，并冻结多端设计、后台体验和组件系统。
 
-## 本地运行
+## V0.1 遗留演示
 
-V0.1 内部演示版已可运行。
+如需查看历史 V0.1 内部演示版：
 
 ```bash
-npm run dev
+pnpm dev:v0.1
 ```
 
 访问：
