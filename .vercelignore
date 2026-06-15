@@ -1,0 +1,14 @@
+# V0.1 legacy demo. The online demo must deploy apps/web (V0.2).
+app/**
+index.html
+server.js
+
+# Local and generated files.
+.DS_Store
+.pnpm-store/**
+node_modules/**
+apps/**/node_modules/**
+.next/**
+apps/**/.next/**
+tmp/**
+output/**

@@ -14,6 +14,8 @@
 - Build Command: `pnpm build`
 - Node.js: `20.x`
 
+如果 Vercel 项目没有把 Root Directory 设置为 `apps/web`，仓库根目录的 `vercel.json` 也会把构建命令指向 `apps/web`，并通过 `.vercelignore` 排除 V0.1 历史演示入口。最稳妥的配置仍然是在 Vercel Project Settings 里显式设置 Root Directory 为 `apps/web`。
+
 生产/预览环境需要配置：
 
 ```env
