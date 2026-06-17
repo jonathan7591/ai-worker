@@ -4,6 +4,8 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 import copy
+from pptx.chart.data import ChartData
+from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
 
 # ── Color palette ──────────────────────────────────────────────────────────────
 DARK_BG    = RGBColor(0x08, 0x12, 0x24)   # near-black navy
@@ -131,6 +133,94 @@ def card(slide, x, y, w, h, title, lines, title_color=ACCENT, bg_color=CARD_BG):
     add_textbox_multiline(slide, items,
                           x + Inches(0.15), y + Inches(0.55),
                           w - Inches(0.3), h - Inches(0.65))
+
+
+def _hex_color(rgb: RGBColor) -> str:
+    return f"{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
+
+
+def style_chart(chart, bg_color=DARK_BG, text_color=WHITE, gridline_color=None):
+    """Apply dark theme to a chart via XML manipulation."""
+    from pptx.oxml.ns import qn
+    from lxml import etree
+
+    nsmap = {
+        'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
+        'c': 'http://schemas.openxmlformats.org/drawingml/2006/chart',
+    }
+
+    def solid_fill_xml(hex_clr):
+        return (
+            f'<a:solidFill xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+            f'<a:srgbClr val="{hex_clr}"/></a:solidFill>'
+        )
+
+    def set_elem_fill(elem, hex_clr):
+        sp_pr = elem.find(qn('c:spPr'))
+        if sp_pr is None:
+            sp_pr = etree.SubElement(elem, qn('c:spPr'))
+        for old in sp_pr.findall(qn('a:solidFill')):
+            sp_pr.remove(old)
+        for old in sp_pr.findall(qn('a:noFill')):
+            sp_pr.remove(old)
+        sp_pr.insert(0, etree.fromstring(solid_fill_xml(hex_clr)))
+
+    el = chart.element
+    bg_hex = _hex_color(bg_color)
+    txt_hex = _hex_color(text_color)
+
+    # chart area (plotArea parent)
+    chart_elem = el.find(qn('c:chart'))
+    plot_area = chart_elem.find(qn('c:plotArea')) if chart_elem is not None else None
+    if plot_area is not None:
+        set_elem_fill(plot_area, bg_hex)
+
+    # legend font color
+    if chart.has_legend:
+        try:
+            chart.legend.font.color.rgb = text_color
+            chart.legend.font.size = Pt(10)
+            chart.legend.font.name = "微软雅黑"
+        except Exception:
+            pass
+
+    # axis tick label colors
+    for axis_tag in [qn('c:valAx'), qn('c:catAx')]:
+        for ax in el.iter(axis_tag):
+            tick = ax.find(qn('c:tickLblPos'))
+            txPr = ax.find(qn('c:txPr'))
+            if txPr is None:
+                txPr = etree.SubElement(ax, qn('c:txPr'))
+            bodyPr = txPr.find(qn('a:bodyPr'))
+            if bodyPr is None:
+                etree.SubElement(txPr, qn('a:bodyPr'))
+            lstStyle = txPr.find(qn('a:lstStyle'))
+            if lstStyle is None:
+                etree.SubElement(txPr, qn('a:lstStyle'))
+            p = txPr.find(qn('a:p'))
+            if p is None:
+                p = etree.SubElement(txPr, qn('a:p'))
+            pPr = p.find(qn('a:pPr'))
+            if pPr is None:
+                pPr = etree.SubElement(p, qn('a:pPr'))
+            defRPr = pPr.find(qn('a:defRPr'))
+            if defRPr is None:
+                defRPr = etree.SubElement(pPr, qn('a:defRPr'))
+            solidFill = etree.fromstring(solid_fill_xml(txt_hex))
+            for old in defRPr.findall(qn('a:solidFill')):
+                defRPr.remove(old)
+            defRPr.insert(0, solidFill)
+
+    # gridline color (major gridlines on value axis)
+    if gridline_color:
+        gh = _hex_color(gridline_color)
+        for mg in el.iter(qn('c:majorGridlines')):
+            set_elem_fill(mg, gh)
+
+
+def add_chart(slide, chart_type, chart_data, x, y, w, h):
+    graphic_frame = slide.shapes.add_chart(chart_type, x, y, w, h, chart_data)
+    return graphic_frame.chart
 
 
 TOTAL = 14
@@ -318,17 +408,26 @@ for name, role, col, bullets in team:
         by += Inches(0.4)
     tx += tw + Inches(0.2)
 
-# Equity table (compact)
-add_text(sl, "投后股权结构", Inches(0.5), Inches(6.7), Inches(4), Inches(0.35),
+# Equity donut chart
+add_text(sl, "投后股权结构", Inches(0.5), Inches(6.65), Inches(4), Inches(0.35),
          font_size=12, bold=True, color=WHITE)
-eq_data = [("裴燕琳", "50%"), ("陈超", "20%"), ("谈静", "20%"), ("达晨财智", "10%")]
-ex = Inches(0.5)
-for nm, pct in eq_data:
-    add_rect(sl, ex, Inches(7.05), Inches(2.5), Inches(0.32), fill=MID_BG,
-             line_color=ACCENT2, line_w=Pt(0.5))
-    add_text(sl, f"{nm}  {pct}", ex + Inches(0.1), Inches(7.07), Inches(2.3), Inches(0.28),
-             font_size=10, color=LIGHT_GRAY)
-    ex += Inches(2.65)
+eq_cd = ChartData()
+eq_cd.categories = ["裴燕琳 50%", "陈超 20%", "谈静 20%", "达晨财智 10%"]
+eq_cd.add_series("股权", (50, 20, 20, 10))
+ch_eq = add_chart(sl, XL_CHART_TYPE.DOUGHNUT, eq_cd,
+                  Inches(0.3), Inches(6.9), Inches(5.5), Inches(0.5))
+style_chart(ch_eq, bg_color=DARK_BG)
+ch_eq.has_legend = True
+ch_eq.legend.position = XL_LEGEND_POSITION.RIGHT
+ch_eq.legend.include_in_layout = False
+eq_colors = [ACCENT, GOLD, RGBColor(0x7B, 0xD5, 0xA0), RGBColor(0xE0, 0x80, 0xFF)]
+for i, col in enumerate(eq_colors):
+    try:
+        pt = ch_eq.series[0].points[i]
+        pt.format.fill.solid()
+        pt.format.fill.fore_color.rgb = col
+    except Exception:
+        pass
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -568,27 +667,47 @@ for r, (row, rbg) in enumerate(zip(metrics_rows, row_colors)):
                  font_size=13, bold=b, color=c, align=PP_ALIGN.CENTER)
         tx3 += col_w2[i]
 
-# Revenue scenario
+# Revenue scenario — left cards + right bar chart
 add_text(sl, "收入情景测算", Inches(0.5), Inches(5.0), W - Inches(1), Inches(0.4),
          font_size=14, bold=True, color=WHITE)
 
 scenarios = [
-    ("保底情景", "1,000单  ×  100元", "10万元", MID_BG, LIGHT_GRAY),
-    ("合格情景", "2,000单  ×  125元", "25万元", CARD_BG, WHITE),
-    ("超预期情景", "3,000单  ×  167元", "50万元", ACCENT2, WHITE),
+    ("保底", "1,000单 × 100元", "10万元", MID_BG),
+    ("合格", "2,000单 × 125元", "25万元", CARD_BG),
+    ("超预期", "3,000单 × 167元", "50万元", ACCENT2),
 ]
 sx = Inches(0.5)
-sw = (W - Inches(1) - Inches(0.4)) / 3
-for label, formula, result, sbg, stc in scenarios:
-    add_rect(sl, sx, Inches(5.5), sw, Inches(1.5), fill=sbg,
+sw = Inches(2.7)
+for label, formula, result, sbg in scenarios:
+    add_rect(sl, sx, Inches(5.5), sw, Inches(1.6), fill=sbg,
              line_color=ACCENT2, line_w=Pt(0.75))
-    add_text(sl, label, sx + Inches(0.15), Inches(5.6), sw - Inches(0.3), Inches(0.38),
+    add_text(sl, label, sx + Inches(0.12), Inches(5.58), sw - Inches(0.24), Inches(0.35),
              font_size=12, bold=True, color=ACCENT)
-    add_text(sl, formula, sx + Inches(0.15), Inches(6.0), sw - Inches(0.3), Inches(0.35),
-             font_size=11, color=LIGHT_GRAY)
-    add_text(sl, result, sx + Inches(0.15), Inches(6.38), sw - Inches(0.3), Inches(0.5),
-             font_size=22, bold=True, color=GOLD)
-    sx += sw + Inches(0.2)
+    add_text(sl, formula, sx + Inches(0.12), Inches(5.94), sw - Inches(0.24), Inches(0.3),
+             font_size=10, color=LIGHT_GRAY)
+    add_text(sl, result, sx + Inches(0.12), Inches(6.26), sw - Inches(0.24), Inches(0.5),
+             font_size=20, bold=True, color=GOLD)
+    sx += sw + Inches(0.15)
+
+# Bar chart: revenue scenarios (万元)
+cd7 = ChartData()
+cd7.categories = ["保底情景", "合格情景", "超预期情景"]
+cd7.add_series("自营收入（万元）", (10, 25, 50))
+ch7 = add_chart(sl, XL_CHART_TYPE.COLUMN_CLUSTERED, cd7,
+                Inches(8.7), Inches(5.0), Inches(4.1), Inches(2.2))
+style_chart(ch7, bg_color=CARD_BG)
+ch7.has_legend = False
+ch7.has_title = False
+# Series color — cyan
+from pptx.oxml.ns import qn as _qn
+sp7 = ch7.series[0]
+sp7.format.fill.solid()
+sp7.format.fill.fore_color.rgb = ACCENT
+# Data labels
+sp7.data_labels.font.color.rgb = WHITE
+sp7.data_labels.font.size = Pt(11)
+sp7.data_labels.font.name = "微软雅黑"
+sp7.data_labels.position = 1  # inside end
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -746,7 +865,7 @@ for label, val in kn:
              font_size=18, bold=True, color=ACCENT)
     kx += kw + Inches(0.15)
 
-# Use of proceeds
+# Use of proceeds — left bars + right pie chart
 add_text(sl, "资金用途", Inches(0.5), Inches(3.5), Inches(5.5), Inches(0.4),
          font_size=14, bold=True, color=WHITE)
 
@@ -758,36 +877,57 @@ uses = [
     ("团队及日常", "10 万元", "10%", RGBColor(0xE0, 0x80, 0xFF)),
 ]
 uy = Inches(4.0)
-bar_total_w = Inches(5.5)
+bar_total_w = Inches(4.8)
 for label, amt, pct, col in uses:
     pct_val = int(pct.replace("%", ""))
     bar_w = bar_total_w * pct_val / 100
-    add_text(sl, f"{label}  {amt}", Inches(0.5), uy, Inches(3.5), Inches(0.35),
+    add_text(sl, f"{label}  {amt}", Inches(0.5), uy, Inches(3.4), Inches(0.35),
              font_size=11, color=LIGHT_GRAY)
-    add_text(sl, pct, Inches(4.0), uy, Inches(0.6), Inches(0.35),
+    add_text(sl, pct, Inches(3.9), uy, Inches(0.55), Inches(0.35),
              font_size=11, bold=True, color=col)
-    add_rect(sl, Inches(0.5), uy + Inches(0.35), bar_total_w, Inches(0.18), fill=MID_BG)
-    add_rect(sl, Inches(0.5), uy + Inches(0.35), bar_w, Inches(0.18), fill=col)
-    uy += Inches(0.62)
+    add_rect(sl, Inches(0.5), uy + Inches(0.35), bar_total_w, Inches(0.15), fill=MID_BG)
+    add_rect(sl, Inches(0.5), uy + Inches(0.35), bar_w, Inches(0.15), fill=col)
+    uy += Inches(0.58)
 
-# Closing conditions
-add_text(sl, "交割前提", Inches(6.5), Inches(3.5), Inches(6.3), Inches(0.4),
+# Pie chart (right side)
+use_cd = ChartData()
+use_cd.categories = ["产品与工程 40%", "市场冷启动 25%", "自营任务 15%", "合规支付 10%", "团队日常 10%"]
+use_cd.add_series("资金用途", (40, 25, 15, 10, 10))
+ch_use = add_chart(sl, XL_CHART_TYPE.PIE, use_cd,
+                   Inches(5.8), Inches(3.4), Inches(4.0), Inches(3.7))
+style_chart(ch_use, bg_color=CARD_BG)
+ch_use.has_legend = True
+ch_use.legend.position = XL_LEGEND_POSITION.BOTTOM
+ch_use.legend.include_in_layout = False
+use_colors = [ACCENT, ACCENT2, GOLD, RGBColor(0x7B, 0xD5, 0xA0), RGBColor(0xE0, 0x80, 0xFF)]
+for i, col in enumerate(use_colors):
+    try:
+        pt = ch_use.series[0].points[i]
+        pt.format.fill.solid()
+        pt.format.fill.fore_color.rgb = col
+    except Exception:
+        pass
+
+# Closing conditions — placed right of pie chart
+add_text(sl, "交割前提", Inches(10.0), Inches(3.5), Inches(3.1), Inches(0.4),
          font_size=14, bold=True, color=WHITE)
 
 conditions = [
-    "完成股权结构调整（裴50%·陈20%·谈20%·达晨10%）",
-    "签署一致行动协议、知识产权归属确认",
-    "完成用户协议、隐私政策等合规文件",
-    "完整披露股权权属、代持、质押、纠纷情况",
-    "投资款专项用于公司经营，不用于老股东套现",
+    "完成股权结构调整",
+    "裴50%·陈20%·谈20%·达晨10%",
+    "签署一致行动协议",
+    "知识产权归属确认",
+    "合规文件（协议/隐私政策）",
+    "完整披露权属/代持/质押",
+    "投资款不用于老股东套现",
 ]
 cy = Inches(4.0)
 for cond in conditions:
-    add_rect(sl, Inches(6.5), cy, Inches(6.3), Inches(0.5), fill=CARD_BG,
+    add_rect(sl, Inches(10.0), cy, Inches(3.1), Inches(0.42), fill=CARD_BG,
              line_color=ACCENT2, line_w=Pt(0.5))
-    add_text(sl, f"✓  {cond}", Inches(6.62), cy + Inches(0.08), Inches(6.0), Inches(0.35),
-             font_size=10, color=LIGHT_GRAY)
-    cy += Inches(0.58)
+    add_text(sl, f"✓  {cond}", Inches(10.1), cy + Inches(0.06), Inches(2.9), Inches(0.32),
+             font_size=9.5, color=LIGHT_GRAY)
+    cy += Inches(0.48)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
