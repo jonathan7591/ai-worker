@@ -223,7 +223,7 @@ def add_chart(slide, chart_type, chart_data, x, y, w, h):
     return graphic_frame.chart
 
 
-TOTAL = 14
+TOTAL = 15
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1081,7 +1081,84 @@ for i, (trig, (px3, py3), col) in enumerate(zip(triggers, positions, trig_cols))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Slide 14 — Closing
+# Slide 14 — Data Dashboard (market size / funnel / unit economics)
+# ═══════════════════════════════════════════════════════════════════════════════
+sl = prs.slides.add_slide(blank)
+bg(sl)
+slide_header(sl, "数据看板", "MARKET · CONVERSION · UNIT ECONOMICS")
+footer(sl, 14, TOTAL)
+
+# ── Left: AI Agent global market size (real data, Grand View Research) ──
+add_text(sl, "全球 AI Agent 市场规模（亿美元）", Inches(0.5), Inches(1.8), Inches(6.0), Inches(0.4),
+         font_size=13, bold=True, color=ACCENT)
+mk_cd = ChartData()
+mk_cd.categories = ["2024", "2025", "2026", "2027", "2028", "2029", "2030"]
+# 2024=54亿美元起，按 CAGR 45.8% 推算至 2030=503亿美元（Grand View Research）
+mk_cd.add_series("市场规模", (54, 79, 115, 167, 244, 355, 503))
+ch_mk = add_chart(sl, XL_CHART_TYPE.COLUMN_CLUSTERED, mk_cd,
+                  Inches(0.5), Inches(2.2), Inches(6.0), Inches(3.0))
+style_chart(ch_mk, bg_color=CARD_BG, gridline_color=RGBColor(0x1A, 0x30, 0x58))
+ch_mk.has_legend = False
+ch_mk.has_title = False
+mk_sp = ch_mk.series[0]
+mk_sp.format.fill.solid()
+mk_sp.format.fill.fore_color.rgb = ACCENT
+mk_sp.data_labels.font.color.rgb = WHITE
+mk_sp.data_labels.font.size = Pt(9)
+mk_sp.data_labels.font.name = "微软雅黑"
+mk_sp.data_labels.number_format = "0"
+mk_sp.data_labels.number_format_is_linked = False
+add_text(sl, "CAGR 45.8%  |  2024→2030 增长约 9.3 倍",
+         Inches(0.5), Inches(5.25), Inches(6.0), Inches(0.35),
+         font_size=11, bold=True, color=GOLD)
+add_text(sl, "数据来源：Grand View Research（2025）",
+         Inches(0.5), Inches(5.6), Inches(6.0), Inches(0.3),
+         font_size=9, italic=True, color=LIGHT_GRAY)
+
+# ── Right top: conversion funnel ──
+add_text(sl, "转化漏斗（合格目标）", Inches(6.9), Inches(1.8), Inches(6.0), Inches(0.4),
+         font_size=13, bold=True, color=ACCENT)
+funnel = [
+    ("注册用户", 6000, "6,000 人", ACCENT, 1.0),
+    ("真实付费用户", 600, "600 人  ·  转化 10%", ACCENT2, 0.62),
+    ("复购用户", 180, "≈180 人  ·  复购 30%", GOLD, 0.32),
+]
+fy = Inches(2.25)
+fbase_x = Inches(6.9)
+fmax_w = Inches(5.9)
+for label, val, desc, col, ratio in funnel:
+    bw = Emu(int(fmax_w * ratio))
+    fx = fbase_x + Emu(int((fmax_w - bw) / 2))
+    add_rect(sl, fx, fy, bw, Inches(0.62), fill=col)
+    add_text(sl, f"{label}", fx + Inches(0.15), fy + Inches(0.04), bw - Inches(0.3), Inches(0.3),
+             font_size=12, bold=True, color=DARK_BG, align=PP_ALIGN.CENTER)
+    add_text(sl, desc, fx + Inches(0.15), fy + Inches(0.32), bw - Inches(0.3), Inches(0.28),
+             font_size=9.5, color=DARK_BG, align=PP_ALIGN.CENTER)
+    fy += Inches(0.82)
+
+# ── Right bottom: unit economics ──
+add_text(sl, "单位经济模型（中客单 · 团队测算）", Inches(6.9), Inches(4.9), Inches(6.0), Inches(0.4),
+         font_size=13, bold=True, color=ACCENT)
+ue = [
+    ("客单价", "100 元", WHITE),
+    ("－ AI调用/质检成本", "约 30 元", RGBColor(0xE0, 0x80, 0x50)),
+    ("＝ 单任务毛利", "约 70 元", GOLD),
+    ("毛利率", "≈ 70%", ACCENT),
+]
+uex = Inches(6.9)
+uew = (Inches(5.9) - Inches(0.45)) / 4
+for label, val, col in ue:
+    add_rect(sl, uex, Inches(5.35), uew, Inches(1.25), fill=CARD_BG,
+             line_color=ACCENT2, line_w=Pt(0.75))
+    add_text(sl, label, uex + Inches(0.1), Inches(5.45), uew - Inches(0.2), Inches(0.55),
+             font_size=9.5, color=LIGHT_GRAY, align=PP_ALIGN.CENTER)
+    add_text(sl, val, uex + Inches(0.1), Inches(6.0), uew - Inches(0.2), Inches(0.5),
+             font_size=15, bold=True, color=col, align=PP_ALIGN.CENTER)
+    uex += uew + Inches(0.15)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Slide 15 — Closing
 # ═══════════════════════════════════════════════════════════════════════════════
 sl = prs.slides.add_slide(blank)
 bg(sl)
