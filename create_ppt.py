@@ -111,7 +111,7 @@ def slide_header(slide, title, subtitle=None):
 
 
 def footer(slide, page_num, total):
-    add_text(slide, f"南京海晉沐诚科技技术有限公司  |  商业计划书  |  {page_num}/{total}",
+    add_text(slide, f"南京海晟沐诚科技技术有限公司  |  商业计划书  |  {page_num}/{total}",
              Inches(0.5), H - Inches(0.4), W - Inches(1), Inches(0.3),
              font_size=9, color=LIGHT_GRAY, align=PP_ALIGN.CENTER)
 
@@ -133,7 +133,7 @@ def card(slide, x, y, w, h, title, lines, title_color=ACCENT, bg_color=CARD_BG):
                           w - Inches(0.3), h - Inches(0.65))
 
 
-TOTAL = 12
+TOTAL = 14
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -182,7 +182,7 @@ for label, val in [("融资轮次", "种子轮 / 天使轮"),
     info_y += Inches(0.42)
 
 # Right side content
-add_text(sl, "南京海晉沐诚科技技术有限公司",
+add_text(sl, "南京海晟沐诚科技技术有限公司",
          Inches(7), Inches(1.8), Inches(5.5), Inches(0.5),
          font_size=16, bold=True, color=WHITE)
 
@@ -838,7 +838,110 @@ for e in exits:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Slide 12 — Closing
+# Slide 12 — Governance, IP & Project Status
+# ═══════════════════════════════════════════════════════════════════════════════
+sl = prs.slides.add_slide(blank)
+bg(sl)
+slide_header(sl, "公司治理与知识产权", "GOVERNANCE & IP")
+footer(sl, 12, TOTAL)
+
+# Left: project core info
+add_rect(sl, Inches(0.5), Inches(2.0), Inches(5.9), Inches(4.8), fill=CARD_BG,
+         line_color=ACCENT, line_w=Pt(1))
+add_text(sl, "项目核心信息", Inches(0.65), Inches(2.1), Inches(5.6), Inches(0.4),
+         font_size=14, bold=True, color=ACCENT)
+add_rect(sl, Inches(0.62), Inches(2.55), Inches(5.66), Pt(1), fill=ACCENT)
+
+core_info = [
+    ("公司名称", "南京海晟沐诚科技技术有限公司"),
+    ("法定代表人", "裴燕琳"),
+    ("当前阶段", "公司已设立，研发与内部验证准备阶段"),
+    ("本轮融资", "人民币 100 万元（增资方式入账）"),
+    ("第一阶段目标", "MVP上线·真实交易验证·10–50万自营收入"),
+    ("第一阶段周期", "3–6 个月"),
+]
+ciy = Inches(2.72)
+for label, val in core_info:
+    add_text(sl, label, Inches(0.65), ciy, Inches(1.6), Inches(0.6),
+             font_size=11, bold=True, color=LIGHT_GRAY)
+    add_text(sl, val, Inches(2.3), ciy, Inches(4.0), Inches(0.6),
+             font_size=11, color=WHITE)
+    ciy += Inches(0.66)
+
+# Right: governance + IP
+add_rect(sl, Inches(6.6), Inches(2.0), Inches(6.23), Inches(4.8), fill=CARD_BG,
+         line_color=GOLD, line_w=Pt(1))
+add_text(sl, "治理与知识产权安排", Inches(6.75), Inches(2.1), Inches(6.0), Inches(0.4),
+         font_size=14, bold=True, color=GOLD)
+add_rect(sl, Inches(6.72), Inches(2.55), Inches(5.99), Pt(1), fill=GOLD)
+
+gov_items = [
+    ("一致行动", "三位创始人合计持股 90%，通过一致行动协议实现共同控制"),
+    ("资金安排", "投资款以增资方式进入公司账户，专项用于经营发展，不用于老股东套现"),
+    ("资产归属", "平台代码、业务规则、数据结构、品牌资产由公司统一管理"),
+    ("人员风险", "核心人员离开不影响公司对既有资产的持续使用权"),
+    ("交割保障", "交割前签署知识产权归属确认、授权使用及保密协议"),
+]
+giy = Inches(2.72)
+for label, desc in gov_items:
+    add_text(sl, f"● {label}", Inches(6.75), giy, Inches(5.9), Inches(0.32),
+             font_size=12, bold=True, color=ACCENT)
+    add_text(sl, desc, Inches(6.95), giy + Inches(0.32), Inches(5.7), Inches(0.5),
+             font_size=10.5, color=LIGHT_GRAY)
+    giy += Inches(0.8)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Slide 13 — Capital & Exit
+# ═══════════════════════════════════════════════════════════════════════════════
+sl = prs.slides.add_slide(blank)
+bg(sl)
+slide_header(sl, "资本论证与退出路径", "CAPITAL & EXIT")
+footer(sl, 13, TOTAL)
+
+# Top: exit narrative
+add_rect(sl, Inches(0.5), Inches(2.0), W - Inches(1), Inches(1.4), fill=MID_BG,
+         line_color=ACCENT, line_w=Pt(1))
+add_text(sl, "退出路径清晰", Inches(0.7), Inches(2.12), Inches(4), Inches(0.4),
+         font_size=14, bold=True, color=ACCENT)
+add_text(sl, "平台型企业退出路径清晰：一级市场持续融资 · 二级市场可理解定价 · IPO / 并购 / S基金路径均可行。",
+         Inches(0.7), Inches(2.55), W - Inches(1.4), Inches(0.4),
+         font_size=12, color=LIGHT_GRAY)
+add_text(sl, "达晨作为中国创投领域的亲历者与见证者，拥有 146 家 IPO 上市企业经验，可为项目提供 IPO 全流程服务。",
+         Inches(0.7), Inches(2.92), W - Inches(1.4), Inches(0.4),
+         font_size=12, color=GOLD)
+
+# Bottom: next-round trigger conditions
+add_text(sl, "下一轮融资触发条件", Inches(0.5), Inches(3.65), W - Inches(1), Inches(0.4),
+         font_size=14, bold=True, color=WHITE)
+
+triggers = [
+    "MVP 完整上线，形成真实付费订单",
+    "自营任务收入得到验证，至少 3 个任务商品出现复购",
+    "退款率低于 15%，客服介入率可控",
+    "Owner 接入流程初步跑通",
+    "单任务毛利模型清晰",
+]
+ty5 = Inches(4.15)
+tw5 = (W - Inches(1) - Inches(0.4)) / 3
+positions = [
+    (Inches(0.5), ty5), (Inches(0.5) + tw5 + Inches(0.2), ty5),
+    (Inches(0.5) + 2 * (tw5 + Inches(0.2)), ty5),
+    (Inches(0.5), ty5 + Inches(1.3)), (Inches(0.5) + tw5 + Inches(0.2), ty5 + Inches(1.3)),
+]
+trig_cols = [ACCENT, ACCENT2, GOLD, RGBColor(0x7B, 0xD5, 0xA0), RGBColor(0xE0, 0x80, 0xFF)]
+for i, (trig, (px3, py3), col) in enumerate(zip(triggers, positions, trig_cols)):
+    add_rect(sl, px3, py3, tw5, Inches(1.15), fill=CARD_BG,
+             line_color=col, line_w=Pt(1.25))
+    add_rect(sl, px3, py3, Inches(0.06), Inches(1.15), fill=col)
+    add_text(sl, f"{i+1}", px3 + Inches(0.2), py3 + Inches(0.12), Inches(0.6), Inches(0.5),
+             font_size=22, bold=True, color=col)
+    add_text(sl, trig, px3 + Inches(0.2), py3 + Inches(0.55), tw5 - Inches(0.4), Inches(0.55),
+             font_size=11.5, color=LIGHT_GRAY)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Slide 14 — Closing
 # ═══════════════════════════════════════════════════════════════════════════════
 sl = prs.slides.add_slide(blank)
 bg(sl)
@@ -854,7 +957,7 @@ add_text(sl, "AI 数字员工可信履约与信用平台",
          Inches(1), Inches(2.9), W - Inches(2), Inches(0.6),
          font_size=22, bold=True, color=ACCENT, align=PP_ALIGN.CENTER)
 
-add_text(sl, "南京海晉沐诚科技技术有限公司",
+add_text(sl, "南京海晟沐诚科技技术有限公司",
          Inches(1), Inches(3.65), W - Inches(2), Inches(0.5),
          font_size=16, color=LIGHT_GRAY, align=PP_ALIGN.CENTER)
 
